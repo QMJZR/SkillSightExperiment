@@ -1,0 +1,18 @@
+﻿query_id,task,n_constraints,constraints,dense_err,adj_err,dense_margin,adj_margin,fm_cs,valid_cs
+bigcodebench_00081,bigcodebench,0,,False,False,0.06511712074279785,0.06511712074279785,web_11346:0.00;web_01936:0.00;web_23146:0.00,bigcodebench_072:0.00;bigcodebench_107:0.00
+bigcodebench_00176,bigcodebench,0,,True,True,-0.06752353906631475,-0.06752353906631475,bigcodebench_003:0.00;web_17643:0.00,bigcodebench_106:0.00
+champ_00009,champ,0,,False,False,0.02993127703666687,0.02993127703666687,champ_013:0.00,champ_016:0.00;theoremqa_274:0.00;champ_030:0.00
+champ_00139,champ,0,,False,False,0.09477424621582031,0.09477424621582031,champ_049:0.00;champ_052:0.00,champ_077:0.00;champ_047:0.00
+logicbench_00622,logicbench,0,,False,False,0.05805432796478266,0.05805432796478266,logicbench_011:0.00;logicbench_017:0.00;logicbench_013:0.00,logicbench_012:0.00
+medcalcbench_00672,medcalcbench,0,,False,False,0.024604439735412598,0.024604439735412598,medcalcbench_021:0.00,medcalcbench_022:0.00
+medcalcbench_00772,medcalcbench,2,entity:RA33;entity:CVST,False,False,0.027286797761917114,0.027286797761917114,medcalcbench_006:0.00,medcalcbench_046:0.00
+medcalcbench_00985,medcalcbench,0,,False,False,0.09768784046173096,0.09768784046173096,medcalcbench_054:0.00,medcalcbench_052:0.00
+theoremqa_00158,theoremqa,0,,False,False,0.30717289447784424,0.30717289447784424,theoremqa_060:0.00,theoremqa_276:0.00
+theoremqa_00177,theoremqa,0,,False,False,0.022439479827880804,0.022439479827880804,theoremqa_160:0.00;theoremqa_032:0.00,theoremqa_073:0.00
+theoremqa_00263,theoremqa,0,,False,False,0.2217671275138855,0.2217671275138855,theoremqa_118:0.00;theoremqa_086:0.00;theoremqa_099:0.00,theoremqa_111:0.00
+theoremqa_00595,theoremqa,0,,False,False,0.09107697010040283,0.09107697010040283,theoremqa_086:0.00,theoremqa_153:0.00;champ_081:0.00
+toolqa_00413,toolqa,0,,False,False,0.051691144704818726,0.051691144704818726,toolqa_010:0.00;web_17389:0.00,toolqa_008:0.00
+toolqa_00576,toolqa,1,range:multi-day range,True,False,-0.0010644793510437012,0.15893552064895622,toolqa_008:-1.00,toolqa_010:1.00
+toolqa_00934,toolqa,0,,False,False,0.12413880228996277,0.12413880228996277,web_17945:0.00,toolqa_003:0.00
+toolqa_01093,toolqa,2,entity:aNMM;entity:TrecQA,True,True,-0.008174300193786621,-0.008174300193786621,toolqa_001:0.00;web_08968:0.00,toolqa_000:0.00
+toolqa_01366,toolqa,0,,False,False,0.026822328567504772,0.026822328567504772,web_17191:0.00,web_07614:0.00

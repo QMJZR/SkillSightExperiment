@@ -6,16 +6,28 @@ LLM Agent Skill Retrieval 的失败模式与 Functional Mismatch 研究。当前
 
 ## 当前状态
 
-更新时间：2026-11-20
+更新时间：2026-12-05
 
 | 阶段 | 状态 | 结果 |
 |---|---|---|
-| 环境与复现（G0） | 通过 | Dense R@10 66.04（对照 66.09）；SkillSight 86.07（对照 86.13） |
+| 环境与复现（G0） | 通过 | Dense R@10 66.00（8k 重跑，对照 66.09）；SkillSight 86.09（对照 86.13） |
 | E1 基线 | 4/4 | BM25 64.04；Dense+Reranker 54.23（负结果） |
 | Pilot 抽样 | 完成 | 100 query / 500 pair |
 | Validation 抽样 | 完成 | 200 query / 1,000 pair |
-| 标注手册 | v1.0 | `docs/02_标注手册.md` |
-| Pilot 标注 | 未开始 | 30 对校准集已生成，待人工标注与 LLM 对照 |
+| Pilot 标注 | 完成 | 65 条真失败；75 条确认 FM；候选精度 89.3% |
+| FPER 对照 | 完成 | E4 17 query：Dense 17.6%，SkillSight 11.8% |
+| FM 类型学 | 完成 | 75 条分六类，任务与主类型几乎一一对应 |
+| 可执行性过滤 | 完成 | bigcodebench R@10 +5.16pp；门控全量约 +1.09pp |
+
+## 2026-12-05 新增结果
+
+三份结论文档：
+
+- [`docs/fper_dense_vs_skillsight_summary.md`](docs/fper_dense_vs_skillsight_summary.md)：FPER 对照。top-5 口径 Dense 30%、SkillSight 20%；全部构造口径 17.6% / 11.8%。SkillSight 只救回 1 条，且让另外两条错误更严重，说明它的校准不是功能维度的。
+- [`docs/fm_taxonomy_summary.md`](docs/fm_taxonomy_summary.md)：75 条 FM 分六类。核心 API 缺失 30.7%，计算步骤缺失 26.7%，数据源错配 13.3%，泛化说明 13.3%，方法错配 12.0%，输出契约 4.0%。bigcodebench 几乎全是 API 与泛化，theoremqa/champ 是步骤缺失，toolqa 是数据源。
+- [`docs/exec_filter_summary.md`](docs/exec_filter_summary.md)：可执行性过滤。`exec_score = n_def + n_import + min(n_stmt,20)/5`，对 `exec_score==0` 罚 λ=0.05，只在 bigcodebench 应用。全量 R@10 +0.31pp、bigcodebench +5.16pp；随机惩罚和长度惩罚都掉点，说明信号有效。SkillSight 的 top-5 泛化占比只有 2.5%（Dense 28.9%），所以叠加不上去。
+
+复现入口：`code/pilot/exec_filter.py`。
 
 ## 标注方式
 

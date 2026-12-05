@@ -1,0 +1,225 @@
+01 [bigcod] Q003A | data-viz-plots
+   Q: Create a DataFrame containing random integer values within a specified range for categories 'A' through 'E', and visualize this data with a stacked ba
+   R: 该技能展示 matplotlib Figure/Axes 创建及多种图形，但标题列表与证据中都没有 stacked bar（堆叠柱状图）的画法，也没有用随机整数构造 DataFrame 的步骤。
+02 [theore] Q004B | Double and Triple Integrals
+   Q: Compute the are of that part of the helicoid z = arctan(y/x) which lies in the first octant between the cylinder $x^2+y^2 = 1^2$ and $x^2+y^2 = 2^2$.
+   R: 该技能给出极坐标下圆环区域二重积分与雅可比 r 的方法（对应本题积分区域），但缺少曲面面积被积函数 √(1+fx²+fy²) 和 arctan(y/x) 偏导数推导，算不出面积。
+03 [theore] Q004C | Laplace Operator and Harmonic Functi
+   Q: Compute the are of that part of the helicoid z = arctan(y/x) which lies in the first octant between the cylinder $x^2+y^2 = 1^2$ and $x^2+y^2 = 2^2$.
+   R: 该技能推导了 arctan(y/x) 的一阶偏导（面积被积函数所需），但其主题是验证调和性（Δu=0），缺少曲面面积公式与极坐标积分步骤，无法算出面积。
+04 [medcal] Q007A | Ideal Body Weight
+   Q: Patient Note: A 57-year-old female had been diagnosed as having HCV infection in 2008 in another hospital. Laboratory test showed that her serum and a
+   R: 该技能给出 Devine 理想体重公式（女性 45.5+2.3×(英寸−60)）与 cm→inch 转换，是调整体重计算的组成部分，但缺少 AjBW = IBW + 0.4×(实际体重−IBW) 这一步，算不出 52.42 kg。
+05 [toolqa] Q011A | flightclaw
+   Q: What is the fastest flight from ERI to CLT on 4?
+   R: 该技能按航线和日期搜 Google Flights 航班价格并做降价追踪，不查询 ToolQA 航班数据库，也没有按飞行时长比较取最快航班的步骤。
+06 [toolqa] Q011B | flight
+   Q: What is the fastest flight from ERI to CLT on 4?
+   R: 该技能查询已知航班号的实时状态（延误/取消），需要先有航班号，而 query 要按航线和日期找出最快的航班，方法不匹配。
+07 [toolqa] Q011E | google-flights
+   Q: What is the fastest flight from ERI to CLT on 4?
+   R: 该技能用浏览器自动化实时搜索 Google Flights，能按航线日期查时刻，但不是 ToolQA 航班数据库查询，且缺少比较飞行时长找最快航班（返回航班号）的步骤，日期 on 4 也不完整。
+08 [bigcod] Q012A | matplotlib — Plotting API, Return Ty
+   Q: Draws a spiral on the polar diagram 'ax' with the specified number of turns 'num_turns'. The spiral starts at the center and expands outward with each
+   R: 该技能覆盖返回类型契约（如 return ax）与 OOP 绘图模式，但没有任何极坐标图、螺旋线参数化或 set_rlabel_position 的用法，缺极坐标绘制的核心步骤。
+09 [bigcod] Q012B | create-visualization
+   Q: Draws a spiral on the polar diagram 'ax' with the specified number of turns 'num_turns'. The spiral starts at the center and expands outward with each
+   R: 该技能是 STEM 教学图脚本库（FBD、单位圆、流程图），生成 PNG 图片，不在给定极坐标 Axes 上画螺旋，也没有 set_rlabel_position。
+10 [toolqa] Q015E | airbnb
+   Q: How many airbnbs are there in Flatlands?
+   R: 该技能通过浏览器自动化在 Airbnb 网站按地点搜房源用于预订，属同平台，但不是查询 ToolQA Airbnb 数据库，也没有统计某街区房源总数的步骤，无法得到 217。
+11 [champ] Q016E | Last Digit of a Perfect Square
+   Q: How many pairs of positive odd integer (a, b) both under 100 make a^2+b^2 be a perfect square?
+   R: 该技能用末位数字（模 10）排除完全平方，但两个奇数平方和的末位可为 0/4/6 等合法末位，无法普适地推出矛盾；本查询需要模 4 或模 8 奇偶论证。
+12 [champ] Q017A | Polynomial Factored Form via Roots
+   Q: Find a monic polynomial (i.e. a polynomial with the leading coefficient being 1) p(x) of degree greater than 1 that satisfies x*p(x-1)=(x-2023)*p(x).
+   R: 该技能讲已知根 0..n 时写出 a·x(x−1)…(x−n) 并定出系数，覆盖“由根构造首一多项式”这一步，但缺少从函数方程 x·p(x−1)=(x−2023)p(x) 代值归纳推出根 0..2022 的步骤。
+13 [champ] Q017C | The Zero Polynomial: Unique Polynomi
+   Q: Find a monic polynomial (i.e. a polynomial with the leading coefficient being 1) p(x) of degree greater than 1 that satisfies x*p(x-1)=(x-2023)*p(x).
+   R: 该技能讲用函数方程代值找根并归纳传播（可用于推出 p 在 0..2022 处为零），但其结论模板是零多项式 f(x)=0，缺少由 2023 个根写出首一乘积式 x(x−1)…(x−2022) 的步骤。
+14 [toolqa] Q018D | daily-review
+   Q: What did Ava do from 9:00 AM to 5:00 PM on 2022/06/07?
+   R: 该技能汇总用户自己的邮件、Slack、git、会议等生产力数据生成日报，不查询日历数据库，无法回答 Ava 当天的日程事件。
+15 [bigcod] Q020E | flaskapi
+   Q: Creates a Flask application with a RESTful API endpoint. The endpoint, when accessed, fetches data from an external API and returns the response as JS
+   R: 该技能讲 Flask 蓝图/JWT/数据库扩展的 API 项目结构，证据与标题中都没有 flask_restful 的 Resource/Api/add_resource 用法，也没有 template_folder 传参与 requests 代理外部 API
+16 [toolqa] Q022B | repairpal
+   Q: How many Auto Glass Services businesses are there in Saint Petersburg, FL?
+   R: 该技能可定位 RepairPal 认证修理店并估价，但不查询 ToolQA Yelp 商家数据库，也没有按城市统计某类商家数量的步骤。
+17 [toolqa] Q025A | airbnb
+   Q: Can you recommend a shared room with the lowest price within 10 miles from -74.09292883460675 longitude and 40.72347282747828 latitude?
+   R: 该技能通过浏览器自动化在 Airbnb 网站按地点搜房源用于预订，属同平台，但不是查询 ToolQA Airbnb 数据库，也没有“按坐标 10 英里半径找共享房间并取最低价”的步骤，无法给出该房源名。
+18 [bigcod] Q026A | csv-data-wrangler
+   Q: Load a CSV file into a Pandas DataFrame, replace all occurrences of the string '\n' with the string '<br>' in the specified column, and encode the spe
+   R: 该技能是 CSV 处理的决策框架与工作流建议（工具选型、编码、分块），没有 read_csv 加载、列内字符串替换和 LabelEncoder 编码的具体代码步骤，属泛化说明。
+19 [bigcod] Q026C | csv-wrangler
+   Q: Load a CSV file into a Pandas DataFrame, replace all occurrences of the string '\n' with the string '<br>' in the specified column, and encode the spe
+   R: 该技能完整给出 pd.read_csv 读取（编码/分隔符检测），覆盖加载步骤，但没有列内字符串 ' '→'<br>' 替换和 LabelEncoder 编码步骤，需其他技能补足。
+20 [bigcod] Q027C | json-tools
+   Q: Processes a JSON string to extract numerical data, Min-Max normalize them, and generate a line plot. Note that: Notes: The line plot includes labeled 
+   R: 该技能支持按点分路径从 JSON 提取数据（覆盖取数步骤），但是外部 CLI 脚本形式，且没有 pd.Series 构造、MinMaxScaler 归一化和 matplotlib 折线图步骤，需 pandas/sklearn/matplotlib 知识补足。
+21 [bigcod] Q027D | json-transformer
+   Q: Processes a JSON string to extract numerical data, Min-Max normalize them, and generate a line plot. Note that: Notes: The line plot includes labeled 
+   R: 该技能给出 JSON 解析与 dot 路径取值（safe_get），覆盖取数步骤，但没有 MinMaxScaler 归一化、pd.Series 构造与 matplotlib 绘图返回 Axes，需其他技能补足。
+22 [medcal] Q029D | Target weight
+   Q: Patient Note: A 57-year-old woman with a known history of EA with moderate TR and systemic hypertension became symptomatic with progressive dyspnoea a
+   R: 该技能由目标 BMI×身高² 得目标体重，需要额外提供 target BMI；而题目要求 Devine 理想体重公式（按性别 45.5+2.3×(英寸−60) 并做 cm→inch 转换），公式与输入都不同。
+23 [logicb] Q032D | Reasoning About Explicit Exceptions
+   Q: In the delightful season of summer, when nature thrives and the world is adorned with a vibrant hue, the leaves of the trees unfailingly paint the lan
+   R: 该技能讲默认规则+析取例外的 MCQA 判定，但其规则明确把“由至少一个推出恰好一个”视为过度推断，会把本题要求的 choice_4（恰一片叶不绿）判为无效而倾向 choice_1，方法方向与题目要求不符。
+24 [bigcod] Q036B | data-type-converter
+   Q: Write a Pandas DataFrame into a JSON Lines file and save it in a specified directory. The function should output with: str: The full path where the JS
+   R: 该技能用自带 Converter 类在 JSON/CSV/XML/YAML/TOML 文件间转换，不提供把 DataFrame 逐行写成 JSON Lines、建目录并返回路径的方法。
+25 [bigcod] Q036C | pandas-best-practices
+   Q: Write a Pandas DataFrame into a JSON Lines file and save it in a specified directory. The function should output with: str: The full path where the JS
+   R: 该技能是 pandas 使用规范清单（以读取 API 与风格建议为主），没有把 DataFrame 逐行写成 JSON Lines、建目录并返回路径的步骤，属泛化说明。
+26 [bigcod] Q037B | data-transform
+   Q: Extract numeric data from a Pandas DataFrame based on a specific pattern. The function searches each cell for occurrences of the regex pattern '>numbe
+   R: 该技能覆盖 pandas 清洗与 apply 自定义函数等模式，但没有用 re.search 逐单元格提取 '>数字<' 并转 float、无匹配置 NaN 的关键步骤，需正则提取知识补足。
+27 [bigcod] Q037C | pandas-pro
+   Q: Extract numeric data from a Pandas DataFrame based on a specific pattern. The function searches each cell for occurrences of the regex pattern '>numbe
+   R: 该技能是 pandas 专家角色定义与工作流/约束建议（向量化、避免 iterrows 等），没有逐单元格正则提取与替换的具体步骤，属泛化说明。
+28 [bigcod] Q037E | pandas-best-practices
+   Q: Extract numeric data from a Pandas DataFrame based on a specific pattern. The function searches each cell for occurrences of the regex pattern '>numbe
+   R: 该技能是 pandas 最佳实践清单（向量化、类型转换建议），没有用 re.search 逐单元格提取模式串并替换为数值/NaN 的步骤，属泛化建议。
+29 [logicb] Q038D | Reasoning About Explicit Exceptions
+   Q: Once upon a time, in a land where bicycles were the preferred mode of transportation, there was a peculiar incident that defied convention. the existe
+   R: 该技能针对“either A or B”式析取例外，强调不能由“至少一个”推出“恰好一个”；本题例外是明确单数的 a lone bicycle，其析取解析框架不适用，且会把 choice_1 误判为过度精确。
+30 [logicb] Q038E | Existential Generalization
+   Q: Once upon a time, in a land where bicycles were the preferred mode of transportation, there was a peculiar incident that defied convention. the existe
+   R: 该技能讲从个体事实推出“至少存在一个”的存在概括，并明确不支持唯一性断言；choice_1 的“恰好一个”需由前提 a lone bicycle 的单数描述支撑计数，该步骤缺失，需例外计数推理补足（其排除无关选项的规则可复用）。
+31 [theore] Q043B | Divisibility Rule for 3
+   Q: How many integers between 1 (included) and 100 (included) are divisible by either 2, 3, or 5?
+   R: 该技能只讲被 3/9 整除的数字和判别及其应用（立方分解、排除完全平方），没有区间内倍数计数或并集计数方法。
+32 [champ] Q044C | Monotone Convergence Theorem
+   Q: A sequence {x_n} is defined by x_1=2, x_(n+1)=(x_n^4+9)/(10x_n). For how many values of x_1, x_2, ..., x_1000 do we have x_n>4/5?
+   R: 该技能给出递推序列的归纳界传播框架（验证 f 把区间映回自身），是本题不变量证明的骨架，但其单调收敛主路径不适用于振荡序列，且缺少证明 f(x)>4/5 恒成立的极小值/代数步骤。
+33 [champ] Q044D | Limit Laws for Sequences
+   Q: A sequence {x_n} is defined by x_1=2, x_(n+1)=(x_n^4+9)/(10x_n). For how many values of x_1, x_2, ..., x_1000 do we have x_n>4/5?
+   R: 该技能讲不动点方程求极限，可求出不动点 1 和 3，但本题要证所有项 >4/5，需要 f 在正数上恒大于 4/5 的不变量证明，技能未覆盖。
+34 [logicb] Q046C | Commutativity of Disjunction
+   Q: If I decide to go for a walk, I will be able to breathe in some fresh air and revitalize myself. On the other hand, if I choose to stay home, I will h
+   R: 该技能讲析取交换律与“所提析取是否必真”的判定（含反例构造），但其前提仅为单个析取 P∨Q，本题还需结合两个条件句对 W∨H 做情形分析，关键步骤缺失。
+35 [bigcod] Q047A | pandas-pro
+   Q: Extract data from a text and create a Pandas DataFrame. The text contains several lines, each formatted as 'Score: 85, Category: Math'. Make sure to c
+   R: 该技能只有 pandas 角色定义、流程清单与规范条目，没有任何正则提取、DataFrame 构造或 astype 的可用代码，属泛化使用说明。
+36 [bigcod] Q047B | pandas
+   Q: Extract data from a text and create a Pandas DataFrame. The text contains several lines, each formatted as 'Score: 85, Category: Math'. Make sure to c
+   R: 该技能覆盖 DataFrame 构造与 astype 类型转换，但证据与标题列表都没有从文本正则提取 Score/Category 的步骤，缺输入解析这一环。
+37 [bigcod] Q047D | pandas-pro
+   Q: Extract data from a text and create a Pandas DataFrame. The text contains several lines, each formatted as 'Score: 85, Category: Math'. Make sure to c
+   R: 该技能与另一 pandas-pro 变体同为角色与规范清单，无具体代码步骤，属泛化使用说明，不能完成正则提取与建表。
+38 [medcal] Q050B | QTc Framingham Calculator
+   Q: Patient Note: A patient has a heart rate of 179 bpm and a QT interval of 421 msec. Task: Using the Fridericia Formula for corrected QT interval, what 
+   R: 该技能用 Framingham 线性公式算 QTc，而 query 指定 Fridericia（立方根）公式，校正方法不同，结果也不等于 606.06。
+39 [bigcod] Q052A | performing-regression-analysis
+   Q: Perform a linear regression analysis on a given DataFrame. The function should output with: score (float): The R-squared score of the model. You shoul
+   R: 该技能只是回归分析插件的概述与流程说明，无任何可运行代码，缺少按 target 切分数据、拟合 LinearRegression 与返回 R² 的步骤，属泛化说明。
+40 [bigcod] Q052B | pandasai
+   Q: Perform a linear regression analysis on a given DataFrame. The function should output with: score (float): The R-squared score of the model. You shoul
+   R: 该技能用自然语言对话分析 DataFrame，不能提供确定性的 sklearn 线性回归 task_func 代码。
+41 [bigcod] Q053B | pandas
+   Q: Generate and analyze a Pandas DataFrame of football match results for multiple teams, incorporating random goals and penalties, then visualize the ana
+   R: 该技能覆盖 pandas 读写、合并与导出等 DataFrame 操作，但没有随机数生成、正则从结果串提取 Goals/Penalty Cost、stacked bar 可视化的任何步骤，覆盖不完整。
+42 [bigcod] Q055C | synthetic-data-generator
+   Q: Generate a Pandas DataFrame with randomized student data. This function allows for specifying the total number of students and the randomness seed for
+   R: 该技能生成 JSON/日志等测试用合成数据，没有按种子随机生成学生数据并构造 pandas DataFrame 的代码，机制不匹配。
+43 [theore] Q056C | bayesian-reasoning-calibration
+   Q: Assuming we are underground, and the only thing we can observe is whether a person brings an umbrella or not. The weather could be either rainy or sun
+   R: 该技能给出先验、似然与贝叶斯后验的单步更新框架，可用于逐日更新天气信念，但缺少隐状态间转移概率传播与对整条序列取最大（Viterbi/枚举）的步骤，无法得出 [1,1,1]。
+44 [toolqa] Q059A | NYC Airbnb Listing Data — Single-Rec
+   Q: What is the average review rates within 5 miles from Spacious 1 BR in Midtown East in Midtown?
+   R: 该技能给出 NYC Airbnb 数据源的加载、schema（含 review rate number、lat/long）与单条查询 SQL 模式，但本查询需以目标房源坐标为圆心筛 5 英里内房源再求平均评分，缺少空间过滤与聚合步骤。
+45 [theore] Q060A | Multinomial Theorem and Counting
+   Q: In how many ways can 10 distinct balls be placed into 4 identical boxes if each box must have at least 1 balls?
+   R: 该技能给出按固定组数分组的多元系数公式与无标号组的对称修正，但本题组大小不固定，需要对所有大小组合求和（Stirling 数/容斥）的步骤，技能未覆盖。
+46 [theore] Q060C | Rule of Product (Multiplication Prin
+   Q: In how many ways can 10 distinct balls be placed into 4 identical boxes if each box must have at least 1 balls?
+   R: 该技能给出“先有序计数再除以组内/组间对称因子”的原则，可处理相同箱子的对称性，但缺少每箱非空的分配计数（Stirling 数或容斥），无法完成计算。
+47 [theore] Q060E | Combinatorial Counting
+   Q: In how many ways can 10 distinct balls be placed into 4 identical boxes if each box must have at least 1 balls?
+   R: 该技能正确指明“不同物体放入任意大小≥1 的组”用 Stirling 数，但只给概念名称，没有递推或显式公式来算出 S(10,4) 的数值，缺计算方法。
+48 [bigcod] Q062D | clustering-analyzer
+   Q: Analyzes articles by their titles for specific case-insensitive keywords ("how" or "what"), vectorizes the content using CountVectorizer, and groups t
+   R: 该技能提供 KMeans 聚类与 get_labels 取标签列表的类 API，覆盖聚类步骤，但没有按标题正则过滤文章和用 CountVectorizer 文本向量化的方法，需其他技能补足。
+49 [toolqa] Q063D | US Domestic Flight Data — Single-Rec
+   Q: What percentage of the flights from STT were delayed on 2022-03-19?
+   R: 该技能给出 LoadDB[flights]/FilterDB/GetValue 的单条记录查询流程与延误列定义，但面向单条记录，缺少按 Origin/日期子集计数并求百分比的聚合方法，需聚合指南补足。
+50 [medcal] Q064A | Estimated of Conception
+   Q: Patient Note: The patient's last menstrual period was on 02/03/2012. Her cycle length is 28 days. Task: Using Naegele's Rule for estimated due date ba
+   R: 该技能计算受孕日（LMP+14 天），而 query 要用 Naegele 规则算预产期（LMP+40 周±周期调整），公式与输出都不同。
+51 [theore] Q066B | trustworthy-experiments
+   Q: Based on field experiments, a new variety green gram is expected to given an yield of 12.0 quintals per hectare. The variety was tested on 10 randomly
+   R: 该技能是在线对照实验（A/B 测试）的框架与注意事项，没有单样本 t 检验的公式、临界值或计算步骤，无法完成本检验。
+52 [bigcod] Q067B | create-visualization
+   Q: Create and draw a sine wave with random frequency, amplitude and phase shift. The return ax object has 'Random Sine Wave' title, 'Time' on the x axis 
+   R: 该技能是 STEM 教学图脚本库（含 sin(x) 绘图示例），生成 PNG 文件，不在 task_func 里生成随机参数、设置指定标题轴标签并返回 Axes，缺关键步骤。
+53 [medcal] Q070A | Target weight
+   Q: Patient Note: A 43-years-old woman, born in Ukraine, living and working in Italy since 1999 (nine years), came to observation of the First Aid Unit of
+   R: 该技能由目标 BMI 反推体重（BMI×身高²），与调整体重公式 AjBW = IBW + 0.4×(实际−IBW) 是不同公式，也没有 Devine IBW 计算。
+54 [theore] Q075D | math
+   Q: Does cos(x) = x^k have a solution for k = 2023?
+   R: 该技能是 SymPy/Z3 等计算命令的路由说明，可尝试 solve 方程，但没有判断超越方程解存在性的方法（介值定理或数值求根），其命令集对 cos(x)=x^2023 难以可靠得出 True。
+55 [bigcod] Q076D | json-tools
+   Q: Read all JSON files from the specified directory, count the occurrence of keys starting with certain prefixes (defined in the PREFIXES constant), and 
+   R: 该技能提供单文件 JSON 校验/格式化/查询/对比脚本，没有遍历目录统计键前缀次数并返回 dict 的方法。
+56 [bigcod] Q076E | querying-json
+   Q: Read all JSON files from the specified directory, count the occurrence of keys starting with certain prefixes (defined in the PREFIXES constant), and 
+   R: 该技能用 jq 提取 JSON 字段以节省上下文，不提供遍历目录、按前缀统计键并返回统计字典的函数写法。
+57 [theore] Q077A | Nyquist-Shannon Sampling Theorem
+   Q: An ultrasonic transducer used for medical diagnosis oscillates at 6.7 Mhz.How long does each oscillation take, and what is the angular frequency? (Uni
+   R: 该技能讲奈奎斯特采样率与混叠判断，虽含 ω 与 Hz 的换算提醒，但没有周期 T=1/f 的公式，其流程面向采样率而非振荡周期与角频率的计算。
+58 [toolqa] Q079B | Meeting Scheduler
+   Q: When should I schedule a meeting with Faith from 9:00 AM to 6:00 PM on 2022/04/01 in the agenda table?
+   R: 该技能是会议排程的最佳实践流程（查日历、用 Calendly 等选时段），没有查询 ToolQA 日历表中 Faith 在 2022/04/01 的日程与空闲时段的方法。
+59 [champ] Q080B | Divisibility by Differences: a-b div
+   Q: If f(x)=x^5-x+a is divisible by x-b for some integer b, what are possible values of a mod 5?
+   R: 该技能提供 a−b | a^n−b^n 及“M | A−B ⟹ M | A^n−B^n”传递工具，可处理部分幂差整除，但没有因式定理转化，也不能完整证明对所有 b 有 5 | b^5−b，关键步骤缺失。
+60 [champ] Q080D | Modular Arithmetic: Residue Analysis
+   Q: If f(x)=x^5-x+a is divisible by x-b for some integer b, what are possible values of a mod 5?
+   R: 该技能明确给出“求 f(x) mod m 可能取值”的剩余类枚举方法并把 m=5 标注为适合五次幂问题，覆盖模 5 分析步骤；但缺少把“x−b 整除 f”转化为 f(b)=0 的因式定理步骤，需配合才能完成。
+61 [bigcod] Q085A | json-tools
+   Q: Extracts and visualizes numerical data from a JSON structure based on a specified path of keys. The function should raise the exception for: KeyError:
+   R: 该技能是 CLI JSON 工具箱（含路径表达式取数），与键路径提取部分同域，但没有函数内 dict 遍历、KeyError/ValueError 语义、数值解析和返回 boxplot Figure 的任何步骤。
+62 [bigcod] Q085B | json-parser
+   Q: Extracts and visualizes numerical data from a JSON structure based on a specified path of keys. The function should raise the exception for: KeyError:
+   R: 该技能声明 JSON 解析与 JSONPath 字段提取能力，但只是提示型说明，无数值提取、异常抛出与 boxplot Figure 输出。
+63 [bigcod] Q085D | json-transformer
+   Q: Extracts and visualizes numerical data from a JSON structure based on a specified path of keys. The function should raise the exception for: KeyError:
+   R: 该技能给出 Python 的 JSON 解析与键路径遍历代码（safe_get 按路径逐层取值），覆盖输入提取部分，但缺少 np.fromstring 数值解析、异常语义与 seaborn boxplot 返回 Figure 的步骤，需可视化技能补足。
+64 [bigcod] Q088A | csv-data-summarizer
+   Q: Traverse a directory for CSV files a get the file with the longest filename. From that CSV file, load e-mail data, convert it into a Pandas DataFrame,
+   R: 该技能是 CSV 自动分析报告流程（加载、识别结构、生成图表），但没有目录遍历取最长文件名、ast.literal_eval 列表转换、逐行 sum/mean/median 与返回 (DataFrame, Axes) 的步骤。
+65 [bigcod] Q088E | csv-data-summarizer
+   Q: Traverse a directory for CSV files a get the file with the longest filename. From that CSV file, load e-mail data, convert it into a Pandas DataFrame,
+   R: 该技能产出的是 CSV 综合文本摘要与自动图表，不是本任务需要的目录遍历、list 列解析、逐行统计并返回 (DataFrame, Histogram Axes) 的自包含函数。
+66 [toolqa] Q089B | hotel-finder
+   Q: Does Nordvind Resort require appointment in area with postal code 33706, Treasure Is, FL?
+   R: 该技能按地点搜酒店并返回排序结果（名称/距离/地址等），与住宿检索同域，但没有“是否需要预约”属性查询，也不查业务数据库。
+67 [toolqa] Q089D | concierge
+   Q: Does Nordvind Resort require appointment in area with postal code 33706, Treasure Is, FL?
+   R: 该技能做地点/联系人检索与自动电话，属礼宾服务域，但不查询业务数据库的“是否需要预约”字段，给不出 No。
+68 [toolqa] Q091E | Coffee Price Data — Single-Day Looku
+   Q: On which date from 2015-09-28 to 2018-12-20 did the coffee price have the highest increase compared to the previous day?
+   R: 该技能只支持单日 FilterDB 精确查询并明确说明不支持日期范围，其涨跌幅是当日 Open→Close 而非相对前一日；缺少跨 2015-2018 扫描并找最大单日涨幅日期的方法，需范围查询技能补足。
+69 [bigcod] Q093E | ipaddress — IP Network Iteration and
+   Q: Given a list of IP addresses, this function returns a dictionary mapping each valid IP address to its respective hostname. If the hostname cannot be d
+   R: 该技能处理 IP 网络/地址对象（迭代、字符串化、端口扫描），但没有 gethostbyaddr 反向解析与 IP 正则校验步骤，无法完成主机名映射。
+70 [bigcod] Q095A | statistics — Descriptive Statistics 
+   Q: Analyze an "L" list by calculating the mean, median, mode, and standard deviation. Visualize the data by returning a histogram plot. The function shou
+   R: 该技能覆盖 statistics 模块 mean/mode/median/stdev 的 API 与 numpy 兼容性，但没有直方图绘制与 Axes 返回，返回字典中 'plot' 键无法完成，需可视化技能补足。
+71 [bigcod] Q095C | data-viz-plots
+   Q: Analyze an "L" list by calculating the mean, median, mode, and standard deviation. Visualize the data by returning a histogram plot. The function shou
+   R: 该技能给出 matplotlib 直方图完整模式（hist+轴标签+标题+中位线），覆盖可视化一半，但无 mean/median/mode/std 的计算与字典组装，需统计技能补足。
+72 [bigcod] Q095D | creating-data-visualizations
+   Q: Analyze an "L" list by calculating the mean, median, mode, and standard deviation. Visualize the data by returning a histogram plot. The function shou
+   R: 该技能只有自动选图型的工作流描述，无具体绘图 API、统计计算或返回结构，属泛化说明。
+73 [bigcod] Q095E | scipy — Scientific Computing: Statis
+   Q: Analyze an "L" list by calculating the mean, median, mode, and standard deviation. Visualize the data by returning a histogram plot. The function shou
+   R: 该技能给出 ax.hist 直方图模式与 stats.mode/bin edges 用法，可覆盖直方图与众数部分，但无 np.mean/median/std 与 Counter 组装最终字典的步骤，需其他技能补足。
+74 [bigcod] Q099B | chart_maker
+   Q: Generates a graph of daily activity durations for a specified number of days in the past using randomly generated data for activities. This function r
+   R: 该技能用给定 JSON 数据画线/柱图并保存为图片文件，无随机时长生成、无 hue 多序列 seaborn lineplot、无 (ax, df) 返回。
+75 [bigcod] Q099D | data_visualization
+   Q: Generates a graph of daily activity durations for a specified number of days in the past using randomly generated data for activities. This function r
+   R: 该技能是概念性图表选择流程（提及 hue 映射但无代码），无随机数据生成、DataFrame 构建与 (ax, df) 输出，属泛化说明。

@@ -1,0 +1,76 @@
+﻿pair_id,task,rank_dense,skill_name,fm_type,fm_type_name,ruleable,missing_type
+Q003A,bigcodebench,1,data-viz-plots,B_api,核心 API/用法缺失,几乎不能（需要代码级 API 理解）,core
+Q004B,theoremqa,5,Double and Triple Integrals,C_step,计算步骤/公式缺失,少量（仅方法名显式的 case）,core
+Q004C,theoremqa,1,Laplace Operator and Harmonic Functions,C_step,计算步骤/公式缺失,少量（仅方法名显式的 case）,core
+Q007A,medcalcbench,4,Ideal Body Weight,C_step,计算步骤/公式缺失,少量（仅方法名显式的 case）,core
+Q011A,toolqa,3,flightclaw,A_source,数据源/平台错配,部分（需要可靠的实体识别，上一版误伤严重）,core
+Q011B,toolqa,1,flight,A_source,数据源/平台错配,部分（需要可靠的实体识别，上一版误伤严重）,core
+Q011E,toolqa,2,google-flights,A_source,数据源/平台错配,部分（需要可靠的实体识别，上一版误伤严重）,core
+Q012A,bigcodebench,2,"matplotlib — Plotting API, Return Types, and Composition Recipes",B_api,核心 API/用法缺失,几乎不能（需要代码级 API 理解）,core
+Q012B,bigcodebench,1,create-visualization,F_output,输出契约错配,可以（检测返回类型声明）,core
+Q015E,toolqa,2,airbnb,A_source,数据源/平台错配,部分（需要可靠的实体识别，上一版误伤严重）,core
+Q016E,champ,2,Last Digit of a Perfect Square,C_step,计算步骤/公式缺失,少量（仅方法名显式的 case）,core
+Q017A,champ,4,Polynomial Factored Form via Roots,C_step,计算步骤/公式缺失,少量（仅方法名显式的 case）,core
+Q017C,champ,3,The Zero Polynomial: Unique Polynomial with Infinitely Many Roots,C_step,计算步骤/公式缺失,少量（仅方法名显式的 case）,core
+Q018D,toolqa,1,daily-review,A_source,数据源/平台错配,部分（需要可靠的实体识别，上一版误伤严重）,core
+Q020E,bigcodebench,3,flaskapi,B_api,核心 API/用法缺失,几乎不能（需要代码级 API 理解）,core
+Q022B,toolqa,1,repairpal,A_source,数据源/平台错配,部分（需要可靠的实体识别，上一版误伤严重）,core
+Q025A,toolqa,2,airbnb,A_source,数据源/平台错配,部分（需要可靠的实体识别，上一版误伤严重）,core
+Q026A,bigcodebench,1,csv-data-wrangler,E_generic,泛化说明,可以（检测有无可执行代码）,core
+Q026C,bigcodebench,2,csv-wrangler,B_api,核心 API/用法缺失,几乎不能（需要代码级 API 理解）,core
+Q027C,bigcodebench,2,json-tools,B_api,核心 API/用法缺失,几乎不能（需要代码级 API 理解）,core
+Q027D,bigcodebench,1,json-transformer,B_api,核心 API/用法缺失,几乎不能（需要代码级 API 理解）,core
+Q029D,medcalcbench,4,Target weight,D_method,方法/算法错配,部分（方法名/约束词可抓）,core
+Q032D,logicbench,5,Reasoning About Explicit Exceptions,D_method,方法/算法错配,部分（方法名/约束词可抓）,core
+Q036B,bigcodebench,4,data-type-converter,B_api,核心 API/用法缺失,几乎不能（需要代码级 API 理解）,core
+Q036C,bigcodebench,3,pandas-best-practices,E_generic,泛化说明,可以（检测有无可执行代码）,core
+Q037B,bigcodebench,1,data-transform,B_api,核心 API/用法缺失,几乎不能（需要代码级 API 理解）,core
+Q037C,bigcodebench,4,pandas-pro,E_generic,泛化说明,可以（检测有无可执行代码）,core
+Q037E,bigcodebench,2,pandas-best-practices,E_generic,泛化说明,可以（检测有无可执行代码）,core
+Q038D,logicbench,2,Reasoning About Explicit Exceptions,D_method,方法/算法错配,部分（方法名/约束词可抓）,core
+Q038E,logicbench,5,Existential Generalization,D_method,方法/算法错配,部分（方法名/约束词可抓）,core
+Q043B,theoremqa,2,Divisibility Rule for 3,C_step,计算步骤/公式缺失,少量（仅方法名显式的 case）,core
+Q044C,champ,5,Monotone Convergence Theorem,C_step,计算步骤/公式缺失,少量（仅方法名显式的 case）,core
+Q044D,champ,1,Limit Laws for Sequences,C_step,计算步骤/公式缺失,少量（仅方法名显式的 case）,core
+Q046C,logicbench,2,Commutativity of Disjunction,C_step,计算步骤/公式缺失,少量（仅方法名显式的 case）,core
+Q047A,bigcodebench,3,pandas-pro,E_generic,泛化说明,可以（检测有无可执行代码）,core
+Q047B,bigcodebench,1,pandas,B_api,核心 API/用法缺失,几乎不能（需要代码级 API 理解）,core
+Q047D,bigcodebench,2,pandas-pro,E_generic,泛化说明,可以（检测有无可执行代码）,core
+Q050B,medcalcbench,2,QTc Framingham Calculator,D_method,方法/算法错配,部分（方法名/约束词可抓）,core
+Q052A,bigcodebench,1,performing-regression-analysis,E_generic,泛化说明,可以（检测有无可执行代码）,core
+Q052B,bigcodebench,4,pandasai,F_output,输出契约错配,可以（检测返回类型声明）,core
+Q053B,bigcodebench,1,pandas,B_api,核心 API/用法缺失,几乎不能（需要代码级 API 理解）,core
+Q055C,bigcodebench,1,synthetic-data-generator,B_api,核心 API/用法缺失,几乎不能（需要代码级 API 理解）,core
+Q056C,theoremqa,1,bayesian-reasoning-calibration,C_step,计算步骤/公式缺失,少量（仅方法名显式的 case）,core
+Q059A,toolqa,5,NYC Airbnb Listing Data — Single-Record Lookup,C_step,计算步骤/公式缺失,少量（仅方法名显式的 case）,core
+Q060A,theoremqa,3,Multinomial Theorem and Counting,C_step,计算步骤/公式缺失,少量（仅方法名显式的 case）,core
+Q060C,theoremqa,4,Rule of Product (Multiplication Principle),C_step,计算步骤/公式缺失,少量（仅方法名显式的 case）,core
+Q060E,theoremqa,1,Combinatorial Counting,C_step,计算步骤/公式缺失,少量（仅方法名显式的 case）,core
+Q062D,bigcodebench,5,clustering-analyzer,B_api,核心 API/用法缺失,几乎不能（需要代码级 API 理解）,core
+Q063D,toolqa,3,US Domestic Flight Data — Single-Record Lookup Guide,C_step,计算步骤/公式缺失,少量（仅方法名显式的 case）,core
+Q064A,medcalcbench,2,Estimated of Conception,D_method,方法/算法错配,部分（方法名/约束词可抓）,core
+Q066B,theoremqa,2,trustworthy-experiments,C_step,计算步骤/公式缺失,少量（仅方法名显式的 case）,core
+Q067B,bigcodebench,4,create-visualization,B_api,核心 API/用法缺失,几乎不能（需要代码级 API 理解）,core
+Q070A,medcalcbench,1,Target weight,D_method,方法/算法错配,部分（方法名/约束词可抓）,core
+Q075D,theoremqa,3,math,D_method,方法/算法错配,部分（方法名/约束词可抓）,core
+Q076D,bigcodebench,2,json-tools,B_api,核心 API/用法缺失,几乎不能（需要代码级 API 理解）,core
+Q076E,bigcodebench,4,querying-json,B_api,核心 API/用法缺失,几乎不能（需要代码级 API 理解）,core
+Q077A,theoremqa,2,Nyquist-Shannon Sampling Theorem,C_step,计算步骤/公式缺失,少量（仅方法名显式的 case）,core
+Q079B,toolqa,2,Meeting Scheduler,A_source,数据源/平台错配,部分（需要可靠的实体识别，上一版误伤严重）,core
+Q080B,champ,1,Divisibility by Differences: a-b divides a^n-b^n,C_step,计算步骤/公式缺失,少量（仅方法名显式的 case）,core
+Q080D,champ,2,Modular Arithmetic: Residue Analysis,C_step,计算步骤/公式缺失,少量（仅方法名显式的 case）,core
+Q085A,bigcodebench,2,json-tools,B_api,核心 API/用法缺失,几乎不能（需要代码级 API 理解）,core
+Q085B,bigcodebench,3,json-parser,E_generic,泛化说明,可以（检测有无可执行代码）,core
+Q085D,bigcodebench,1,json-transformer,B_api,核心 API/用法缺失,几乎不能（需要代码级 API 理解）,core
+Q088A,bigcodebench,2,csv-data-summarizer,B_api,核心 API/用法缺失,几乎不能（需要代码级 API 理解）,core
+Q088E,bigcodebench,1,csv-data-summarizer,F_output,输出契约错配,可以（检测返回类型声明）,core
+Q089B,toolqa,2,hotel-finder,A_source,数据源/平台错配,部分（需要可靠的实体识别，上一版误伤严重）,core
+Q089D,toolqa,4,concierge,A_source,数据源/平台错配,部分（需要可靠的实体识别，上一版误伤严重）,core
+Q091E,toolqa,1,Coffee Price Data — Single-Day Lookup,D_method,方法/算法错配,部分（方法名/约束词可抓）,core
+Q093E,bigcodebench,1,ipaddress — IP Network Iteration and Address Manipulation,B_api,核心 API/用法缺失,几乎不能（需要代码级 API 理解）,core
+Q095A,bigcodebench,1,statistics — Descriptive Statistics and DataFrame Integration,B_api,核心 API/用法缺失,几乎不能（需要代码级 API 理解）,core
+Q095C,bigcodebench,2,data-viz-plots,B_api,核心 API/用法缺失,几乎不能（需要代码级 API 理解）,core
+Q095D,bigcodebench,4,creating-data-visualizations,E_generic,泛化说明,可以（检测有无可执行代码）,core
+Q095E,bigcodebench,3,"scipy — Scientific Computing: Statistics, Optimization, Signal Processing",B_api,核心 API/用法缺失,几乎不能（需要代码级 API 理解）,core
+Q099B,bigcodebench,4,chart_maker,B_api,核心 API/用法缺失,几乎不能（需要代码级 API 理解）,core
+Q099D,bigcodebench,2,data_visualization,E_generic,泛化说明,可以（检测有无可执行代码）,core
