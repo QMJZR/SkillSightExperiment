@@ -22,12 +22,14 @@ LLM Agent Skill Retrieval 的失败模式与 Functional Mismatch 研究。当前
 
 ## 2026-12-05 新增结果
 
-四份结论文档：
+全部 11 个实验的结论见 [`docs/experiments_overview.md`](docs/experiments_overview.md)。分项文档：
 
 - [`docs/fper_dense_vs_skillsight_summary.md`](docs/fper_dense_vs_skillsight_summary.md)：FPER 对照。top-5 口径 Dense 30%、SkillSight 20%；全部构造口径 17.6% / 11.8%。SkillSight 只救回 1 条，且让另外两条错误更严重，说明它的校准不是功能维度的。
 - [`docs/fm_taxonomy_summary.md`](docs/fm_taxonomy_summary.md)：75 条 FM 分六类。核心 API 缺失 30.7%，计算步骤缺失 26.7%，数据源错配 13.3%，泛化说明 13.3%，方法错配 12.0%，输出契约 4.0%。bigcodebench 几乎全是 API 与泛化，theoremqa/champ 是步骤缺失，toolqa 是数据源。
 - [`docs/exec_filter_summary.md`](docs/exec_filter_summary.md)：可执行性过滤。`exec_score = n_def + n_import + min(n_stmt,20)/5`，对 `exec_score==0` 罚 λ=0.05，只在 bigcodebench 应用。全量 R@10 +0.31pp、bigcodebench +5.16pp；随机惩罚和长度惩罚都掉点，说明信号有效。SkillSight 的 top-5 泛化占比只有 2.5%（Dense 28.9%），所以叠加不上去。
 - [`docs/family_prior_summary.md`](docs/family_prior_summary.md)：任务族先验。所有 gold 100% 同族，web 占 corpus 97.6%。TF-IDF+LR 从技能文本恢复任务族，准确率 99.85%；用预测族惩罚跨族候选，Dense R@10 66.00→80.85（+14.85pp）。只惩罚 web 就拿到 97.6% 的收益。代价是 FVA@5 从 100% 掉到 87.5%。
+- [`docs/failure_stage_summary.md`](docs/failure_stage_summary.md)：失败分层。fail@10 从 27.1% 降到 14.7%，族先验解释 45.8% 的失败；可执行性过滤在族先验后增量为零；剩余 14.7% 才是 FM 的真实空间。
+- [`docs/api_coverage_summary.md`](docs/api_coverage_summary.md)：API 覆盖度负结果。模块级匹配下 gold 覆盖度 0.50、FM 0.32，区分度不足，说明 stage 2 需要函数级或执行级信号。
 
 复现入口：`code/pilot/exec_filter.py`。
 
