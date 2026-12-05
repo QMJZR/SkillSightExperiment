@@ -18,14 +18,16 @@ LLM Agent Skill Retrieval 的失败模式与 Functional Mismatch 研究。当前
 | FPER 对照 | 完成 | E4 17 query：Dense 17.6%，SkillSight 11.8% |
 | FM 类型学 | 完成 | 75 条分六类，任务与主类型几乎一一对应 |
 | 可执行性过滤 | 完成 | bigcodebench R@10 +5.16pp；门控全量约 +1.09pp |
+| 任务族先验 | 完成 | 预测族可替代 ID 前缀；Dense R@10 +14.85pp；FVA@5 −12.5pp |
 
 ## 2026-12-05 新增结果
 
-三份结论文档：
+四份结论文档：
 
 - [`docs/fper_dense_vs_skillsight_summary.md`](docs/fper_dense_vs_skillsight_summary.md)：FPER 对照。top-5 口径 Dense 30%、SkillSight 20%；全部构造口径 17.6% / 11.8%。SkillSight 只救回 1 条，且让另外两条错误更严重，说明它的校准不是功能维度的。
 - [`docs/fm_taxonomy_summary.md`](docs/fm_taxonomy_summary.md)：75 条 FM 分六类。核心 API 缺失 30.7%，计算步骤缺失 26.7%，数据源错配 13.3%，泛化说明 13.3%，方法错配 12.0%，输出契约 4.0%。bigcodebench 几乎全是 API 与泛化，theoremqa/champ 是步骤缺失，toolqa 是数据源。
 - [`docs/exec_filter_summary.md`](docs/exec_filter_summary.md)：可执行性过滤。`exec_score = n_def + n_import + min(n_stmt,20)/5`，对 `exec_score==0` 罚 λ=0.05，只在 bigcodebench 应用。全量 R@10 +0.31pp、bigcodebench +5.16pp；随机惩罚和长度惩罚都掉点，说明信号有效。SkillSight 的 top-5 泛化占比只有 2.5%（Dense 28.9%），所以叠加不上去。
+- [`docs/family_prior_summary.md`](docs/family_prior_summary.md)：任务族先验。所有 gold 100% 同族，web 占 corpus 97.6%。TF-IDF+LR 从技能文本恢复任务族，准确率 99.85%；用预测族惩罚跨族候选，Dense R@10 66.00→80.85（+14.85pp）。只惩罚 web 就拿到 97.6% 的收益。代价是 FVA@5 从 100% 掉到 87.5%。
 
 复现入口：`code/pilot/exec_filter.py`。
 

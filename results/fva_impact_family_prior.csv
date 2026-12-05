@@ -1,0 +1,17 @@
+﻿pair_id,query_id,task,skill_id,family,base_rank,adj_rank
+Q009D,toolqa_00708,toolqa,toolqa_013,toolqa,4,2
+Q014E,toolqa_00697,toolqa,toolqa_013,toolqa,2,2
+Q016B,champ_00139,champ,champ_077,champ,3,3
+Q031B,medcalcbench_00772,medcalcbench,medcalcbench_046,medcalcbench,3,3
+Q034B,theoremqa_00595,theoremqa,champ_081,champ,2,28
+Q039B,toolqa_01366,toolqa,web_07614,web,2,2
+Q041B,champ_00009,champ,champ_016,champ,5,3
+Q041C,champ_00009,champ,champ_030,champ,2,1
+Q041E,champ_00009,champ,theoremqa_274,theoremqa,3,46
+Q049B,toolqa_01320,toolqa,web_07614,web,3,3
+Q069E,toolqa_00781,toolqa,toolqa_012,toolqa,1,1
+Q074D,logicbench_00236,logicbench,logicbench_015,logicbench,1,1
+Q077B,theoremqa_00177,theoremqa,theoremqa_073,theoremqa,1,1
+Q078B,medcalcbench_00064,medcalcbench,medcalcbench_043,medcalcbench,4,4
+Q084D,toolqa_00717,toolqa,toolqa_013,toolqa,2,2
+Q094B,logicbench_00659,logicbench,logicbench_015,logicbench,1,1
