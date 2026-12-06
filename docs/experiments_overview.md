@@ -15,6 +15,7 @@
 | 9 | 任务族先验 | 领域不匹配占多少 | Dense +14.85pp | stage 1 是最大失败来源 | family_prior_summary.md |
 | 10 | 失败分层 | 三层各占多少 | fail@10 27.1% → 14.7% | stage 1 占 45.8%，stage 2 零增量 | failure_stage_summary.md |
 | 11 | API 覆盖度 | 模块匹配能否识别 API 缺失 | gold 0.50 vs FM 0.32 | 区分度不足，负结果 | api_coverage_summary.md |
+| 12 | Validation FM | 失败里 FM 占多少 | present 35.5%，rank1 16.0% | 正式估计，支持失败分层 | validation_fm_summary.md |
 
 ## 一句话结论
 
