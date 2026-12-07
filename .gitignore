@@ -15,3 +15,8 @@ transfer.zip
 *.log
 !logs/*.log
 .DS_Store
+
+# 云存储凭证，绝对不能提交
+rclone.conf
+.cos_key
+*.pem
