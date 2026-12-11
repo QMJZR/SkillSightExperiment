@@ -1,7 +1,7 @@
 # 后续实验路线与执行 Checklist（2026.12 – 2027.05）
 
 > **制定日期**：2026-12-11
-> **最后更新**：2026-12-11（阶段一已完成）
+> **最后更新**：2026-12-11（阶段 1–4 + P0–P4 全部完成并三端备份）
 > **依据文档**：`交接文档_20261207.md`（2026-12-11 更新版）
 > **毕设题目**：基于功能感知重排的智能体技能检索研究（导师已定稿）
 > **核心主线**：分析缺陷（已完成） → 设计多信号重排方法（推进中） → 验证评估与边界分析（推进中）
@@ -116,6 +116,17 @@
   - [x] **Dense + `func_v3`**：全量 **R@1 `0.5762 (+3.74pp ***)` / R@5 `0.7824 (+1.74pp ***)` / R@10 `0.8125 (+15.25pp vs base, +0.77pp *** vs fam)`**，Holdout `0.8163`，**FPER `5.9% (1/17)`**；
   - [x] **SkillSight + `func_v3`**：全量 **R@1 `0.6286 (+3.80pp ***)` / R@5 `0.8720 (+2.55pp ***)` / R@10 `0.9252 (+6.43pp vs base, +1.70pp *** vs fam)`**（Holdout `0.9282`，Oracle `0.9337`），`fail@10` 压至 `4.6%–4.8%`，`FVA@5` 反升至 **`68.8%`（+6.3pp）**，`medcalcbench` 1,100 条达 **`R@10=1.000`**
 - [x] **P3-2：ToolRet 同款 `Qwen3-Embedding-0.6B`（V100 GPU 1 全量 41,086 工具）外部效度终极验证**（`v100_encode_toolret_qwen3.py` / `eval_toolret_qwen3.py` / `external_toolret_qwen3_summary.md`）：Stage 1 干净池 `+7.03pp (***)` vs 90.8% 污染池 `+10.38pp (***)`；Stage 2 干净池再获 **R@1 `+5.00pp (*)` / R@5 `+7.50pp (***)` / MRR@10 `+4.02pp (**)`**
+
+### 4.7 深度拓展与帕累托闭环（P4 阶段 · 全部完成）
+- [x] **P4-2：ToolRet 全量 1,252 条 $O(1)$ 查询侧功能画像（`func_v3` 跨基准对称验证）**（`eval_toolret_qwen3_o1.py` / `external_toolret_qwen3_o1_summary.md`）：1,252/1,252 零报错（离线 Top-100 仅 `7.0 ms/query`），揭示关键方法边界——$O(1)$ 画像在操作名明确的 `craft_Vqa`（R@1 `+3.50pp` / R@10 `+2.00pp`）和 `gorilla_pytorch`（R@5 `+6.98pp`）上有效，但在占 ToolRet 40%+ 的不透明模型卡检索（`gorilla_huggingface`/`gorilla_tensor`）上无法仅凭查询盲猜模型 ID，必须依赖候选条件化的 $O(K)$ 重排
+- [x] **P4-1：V100 蒸馏轻量级功能感知 Cross-Encoder（零 Gold 泄漏 · 零 LLM 推理开销）**（`prepare_ce_distill_data.py` / `v100_distill_ce.py` / `eval_ce_distill.py` / `ce_distill_eval_summary.md`）：
+  - [x] 在 V100 GPU 0 上用 1,123 条无标注查询（33,129 对，严格零 Gold 标签、与 Unseen-4,277 零交集，Head+Tail 截断）蒸馏 `BAAI/bge-reranker-base`（3 轮 `1,059s`，推理 `79.4 ms/query`、**0 次 LLM API 调用**）
+  - [x] **零样本灾难性退化 vs 蒸馏后彻底逆转（Unseen-4,277，128,208 对）**：零样本 `bge-reranker-base` 叠加族先验仍拉低 Dense R@1 `-4.02pp (***)`、SkillSight R@1 `-5.01pp (***)`；蒸馏后单模型 R@10 暴涨 `+17.60pp`（Dense）/`+20.25pp`（SkillSight），叠加 `family_oof` 达 **Dense R@1 `+2.75pp (***)` / R@5 `+1.55pp (***)` / R@10 `0.8133 (+0.40pp ***)`**、**SkillSight R@1 `+2.05pp (***)` / R@5 `+3.23pp (***)` / R@10 `0.9370 (+1.69pp ***)`（`fail@10` 降至 `4.4%`）**
+  - [x] **Holdout-600 帕累托闭环**：零 LLM 蒸馏重排器达 SkillSight R@10 **`0.9076 (+2.36pp ***)`**，以 **0 次 LLM 调用** 复现 $O(1)$ LLM 教师（`0.9082, +2.42pp ***`）**97.5%** 的 R@10 净增益
+- [x] **P4-3：超参敏感性宽平台分析 + 跨 LLM 模型无关性消融**：
+  - [x] `sensitivity_analysis.py` / `sensitivity_summary.md`：Holdout 5,200 上 7×7 网格扫频显示，在 `w_fam ∈ [0.5, 3.0]`、`w_func ∈ [0.2, 0.7]` 宽平台内，SkillSight R@10 稳定在 **`[0.9219, 0.9304]`（极差仅 `0.85pp`，峰值 `0.9327`）**，Dense 稳定在 **`[0.8068, 0.8182]`（极差仅 `1.14pp`）**
+  - [x] `val_o1_cross_llm_ablation.py` / `val_o1_cross_llm_ablation.md`：Validation 200 上换用完全不同的 `deepseek-v4.1-flash` 生成 $O(1)$ 画像，Dense R@10 **`0.7192 (+4.17pp ***)`** vs GLM `0.7188 (+4.13pp ***)`，SkillSight R@10 **`0.8467 (+7.62pp ***)`** vs GLM `0.8429 (+7.25pp ***)`，证明方法不绑定特定闭源 LLM
+- [x] **P4-4：升级 5 张高清论文插图与全稿/核对表/交接文档/三端同步**：更新 `fig2`/`fig4` 并新增 `fig5_pareto_and_sensitivity.png/.pdf`，全量同步正稿、核对表、交接文档、GitHub 及腾讯云 COS
 
 ---
 
