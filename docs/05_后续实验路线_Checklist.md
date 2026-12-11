@@ -96,6 +96,11 @@
 - [x] 已生成 `docs/毕设正稿/数字核对_v2.md`，逐表复核全部核心数字并与 `results/` CSV 严格对齐（Dense `66.00 → 0.8063` / FPER `17.6% → 5.9%`；SkillSight `86.09 → 0.9127` / FPER `12.5% → 6.2%`；BigCodeBench 推理期函数级 API AUROC `0.749`；Validation 槽匹配 R@1 `+6.29pp`；ToolRet 双池对照 `+13.18pp` vs `+15.26pp`）
 - [x] 全文术语对齐导师定稿版：统一使用**“融合领域特征与功能感知打分的多信号重排”**，已剔除“分阶段”“三个模块”旧提法，严格遵守写作边界与 `author-verified` 单人标注声明
 
+### 4.3 实验收口加强（P0 全部完成）
+- [x] **配对 Bootstrap 显著性检验（10,000 次双侧）**（`significance_tests.py` / `significance_tests.md`）：SRA-Bench 全量/Holdout、BigCodeBench 1,140、Validation 200 及 ToolRet 干净池 Stage 2（R@5 `p=0.0108 *` / MRR@10 `p=0.0202 *`）核心增量均通过统计显著性检验并写入正稿
+- [x] **4 张高清论文插图**（`make_thesis_figures.py` → `docs/毕设正稿/figures/fig1–fig4.png/.pdf`）：失败分层、多信号消融与 FPER、BigCodeBench 粒度演化、ToolRet 双池生态迁移，已嵌入正稿
+- [x] **4 条代表性 Case Study**（`extract_case_studies.py` / `case_studies.md`）：`bigcodebench_00051`、`toolqa_00166`、`medcalcbench_00764`、`Q034B`，已作为第 4.5 节写入正稿
+
 ---
 
 ## 附录：全程红线与工程纪律 Checklist
