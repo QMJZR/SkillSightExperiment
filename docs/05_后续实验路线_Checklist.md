@@ -133,6 +133,12 @@
 - [x] **P5-1b：SRA-Bench 蒸馏 CE 跨基准零样本迁移至 ToolRet（全量 1,252 条）**（`v100_toolret_ce_transfer.py` / `eval_toolret_ce_transfer.py` / `external_toolret_ce_transfer_summary.md`）：0 条 ToolRet 训练样本、0 次 LLM 调用、`55.2 ms/query`，干净池获 **MRR@10 `+1.37pp (*)`**（`craft_Vqa` R@1 `+10.00pp`，`gorilla_pytorch` R@5 `+9.30pp`，`gorilla_huggingface` 全指标正增），且无灾难性遗忘（对比 SRA-Bench 蒸馏提升 `+20.25pp`）
 - [x] **P5-2：零依赖交互式技能检索与功能重排演示系统（`demo/`）**：完成 [demo/server.py](file:///c:/Users/22644/Desktop/NLP学习/实验推进/demo/server.py)、`demo/index.html`、`demo/demo_data.json`（6 任务×4 真实案例实时权重滑块 + 756 技能自定义 Query 沙盒）并通过 HTTP 端到端自检
 
+### 4.9 端到端下游智能体执行验证（P6 阶段 · 已完成）
+- [x] **P6-1：端到端下游任务准确率验证（200 条严格未见查询 × 5 条件 = 1,000 次执行）**（`e2e_agent_eval.py` / `e2e_agent_eval_summary.md`）：
+  - [x] `Zero_Skill` `63.0%` → `Dense_Base` `65.5%` → **`Dense_Rerank` `68.5%`（`+5.5pp *` vs Zero-Skill，`+3.0pp` vs Dense Base）**；`SkillSight` 在 `logicbench` 上 `78% → 82%`（`+4.0pp`）
+  - [x] **强因果验证**：全部 800 次带技能执行中，Top-3 命中 Gold 时准确率 **`72.1%`** vs 未命中 **`58.4%`（`+13.7pp`）**；Dense 救回子集（n=17）由 `52.9% → 64.7%`（`+11.8pp`），SkillSight 救回子集（n=25）由 `80.0% → 84.0%`（`+4.0pp`）
+  - [x] **揭示上下文注入新洞见**：在 `medcalcbench` 上 Top-3 塞入过多高相似同族近邻计算器（FM）反而比无关 `web_` 更易干扰 Agent（`88% → 82%`），直接论证了追求 **Top-1 精度（R@1）** 与自适应截断的重要性
+
 ---
 
 ## 附录：全程红线与工程纪律 Checklist
