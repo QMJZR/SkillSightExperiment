@@ -110,6 +110,13 @@
 - [x] **P2-2：MedCalcBench 长查询尾部截断消融**（`medcalc_tail_ablation.py` / `medcalc_tail_ablation_summary.md`）：定位 73.1% 临床病历超过 1,400 字符导致尾部 `Task:` 丢失，改用 Head+Tail 截断后 Gold vs FM AUROC 从 **`0.356` 跃升至 `1.000`（`0.984 vs 0.619`）**
 - [x] **P2-3：严格未见 Holdout（600 条，每任务 100 条）泛化验证**（`holdout600_query_profile_o1.py` / `holdout600_query_profile_o1_summary.md`）：固定验证集 `w=0.5`，Dense 与 SkillSight 全部 6 个任务全线正向提升——Dense **R@1 `+4.06pp (***)` / R@5 `+2.73pp (***)` / R@10 `+1.78pp (***)`**；SkillSight **R@1 `+5.04pp (***)` / R@5 `+3.33pp (***)` / R@10 `+2.42pp (***)`（`0.8840→0.9082`，`fail@10` 降至 `5.7%`）**
 
+### 4.6 全量终极收官实验（P3 全部完成）
+- [x] **P3-1：SRA-Bench 全量 5,400 / 严格未见 Holdout 5,200 终极多信号重排（`func_v3`）**（`sra5400_query_profile_o1.py` / `sra5400_o1_rerank_eval.py` / `sra5400_o1_rerank_summary.md`）：
+  - [x] 5,400/5,400 全量 $O(1)$ 画像零报错生成，离线匹配仅 `6.0 ms/query`；
+  - [x] **Dense + `func_v3`**：全量 **R@1 `0.5762 (+3.74pp ***)` / R@5 `0.7824 (+1.74pp ***)` / R@10 `0.8125 (+15.25pp vs base, +0.77pp *** vs fam)`**，Holdout `0.8163`，**FPER `5.9% (1/17)`**；
+  - [x] **SkillSight + `func_v3`**：全量 **R@1 `0.6286 (+3.80pp ***)` / R@5 `0.8720 (+2.55pp ***)` / R@10 `0.9252 (+6.43pp vs base, +1.70pp *** vs fam)`**（Holdout `0.9282`，Oracle `0.9337`），`fail@10` 压至 `4.6%–4.8%`，`FVA@5` 反升至 **`68.8%`（+6.3pp）**，`medcalcbench` 1,100 条达 **`R@10=1.000`**
+- [x] **P3-2：ToolRet 同款 `Qwen3-Embedding-0.6B`（V100 GPU 1 全量 41,086 工具）外部效度终极验证**（`v100_encode_toolret_qwen3.py` / `eval_toolret_qwen3.py` / `external_toolret_qwen3_summary.md`）：Stage 1 干净池 `+7.03pp (***)` vs 90.8% 污染池 `+10.38pp (***)`；Stage 2 干净池再获 **R@1 `+5.00pp (*)` / R@5 `+7.50pp (***)` / MRR@10 `+4.02pp (**)`**
+
 ---
 
 ## 附录：全程红线与工程纪律 Checklist
