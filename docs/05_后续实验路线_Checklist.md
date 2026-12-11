@@ -101,6 +101,10 @@
 - [x] **4 张高清论文插图**（`make_thesis_figures.py` → `docs/毕设正稿/figures/fig1–fig4.png/.pdf`）：失败分层、多信号消融与 FPER、BigCodeBench 粒度演化、ToolRet 双池生态迁移，已嵌入正稿
 - [x] **4 条代表性 Case Study**（`extract_case_studies.py` / `case_studies.md`）：`bigcodebench_00051`、`toolqa_00166`、`medcalcbench_00764`、`Q034B`，已作为第 4.5 节写入正稿
 
+### 4.4 高价值防挑刺加分实验（P1 全部完成）
+- [x] **P1-1：SkillSight + 族先验之上的 Validation 200 功能槽匹配**（`val_slot_skillsight_pilot.py` / `val_slot_skillsight_summary.md`）：在最强基线 SkillSight + OOF 族先验之上额外带来 **R@1 `+4.62pp (**)`、R@5 `+6.62pp (***)`、R@10 `+4.08pp (***)`（`0.7704→0.8113`）、MRR@10 `+4.64pp (***)`**，`fail@10` 从 `19.0%` 再降至 `15.5%`
+- [x] **P1-2：ToolRet 外部基准神经稠密检索对照（`BAAI/bge-small-en-v1.5`）**（`external_toolret_dense.py` / `external_toolret_dense_summary.md`）：全量 1,252 条 Stage 1 干净池 `+11.42pp (***)` / 67.8% 污染池 `+13.58pp (***)`；分层 120 条 Stage 2 功能槽在干净池再增 **R@1 `+10.00pp (***)` / R@5 `+6.67pp (***)` / MRR@10 `+8.08pp (***)`**，污染池再增 **R@1 `+10.00pp (***)` / R@5 `+5.83pp (**)` / MRR@10 `+7.88pp (***)`**
+
 ---
 
 ## 附录：全程红线与工程纪律 Checklist
