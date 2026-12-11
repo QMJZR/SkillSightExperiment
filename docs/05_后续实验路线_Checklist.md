@@ -128,6 +128,11 @@
   - [x] `val_o1_cross_llm_ablation.py` / `val_o1_cross_llm_ablation.md`：Validation 200 上换用完全不同的 `deepseek-v4.1-flash` 生成 $O(1)$ 画像，Dense R@10 **`0.7192 (+4.17pp ***)`** vs GLM `0.7188 (+4.13pp ***)`，SkillSight R@10 **`0.8467 (+7.62pp ***)`** vs GLM `0.8429 (+7.25pp ***)`，证明方法不绑定特定闭源 LLM
 - [x] **P4-4：升级 5 张高清论文插图与全稿/核对表/交接文档/三端同步**：更新 `fig2`/`fig4` 并新增 `fig5_pareto_and_sensitivity.png/.pdf`，全量同步正稿、核对表、交接文档、GitHub 及腾讯云 COS
 
+### 4.8 互补融合、跨基准迁移与答辩演示系统（P5 阶段 · 全部完成）
+- [x] **P5-1a：蒸馏 CE 与 `func_v3` 互补融合及 FVA@5/FPER 评测**（`eval_ce_funcv3_fusion.py` / `ce_funcv3_fusion_summary.md`）：Unseen-4,277 上 0-LLM 蒸馏 CE 单独达 SkillSight R@10 `0.9370 (+1.69pp ***)`（反超 1-LLM 教师 `func_v3 0.9323`，`bigcodebench` 达 `0.9285 +6.22pp`，FVA@5 升至 `66.7%`）；两者 Hybrid 融合再刷新最高纪录——**SkillSight R@1 `0.6463 (+3.92pp ***)` / R@5 `0.8963 (+3.51pp ***)` / R@10 `0.9389 (+1.88pp ***)`**、**Dense R@1 `0.5945 (+4.35pp ***)` / R@5 `0.7958 (+1.97pp ***)` / R@10 `0.8154 (+0.60pp ***)`**（Dense FPER 压至 `8.3%`）
+- [x] **P5-1b：SRA-Bench 蒸馏 CE 跨基准零样本迁移至 ToolRet（全量 1,252 条）**（`v100_toolret_ce_transfer.py` / `eval_toolret_ce_transfer.py` / `external_toolret_ce_transfer_summary.md`）：0 条 ToolRet 训练样本、0 次 LLM 调用、`55.2 ms/query`，干净池获 **MRR@10 `+1.37pp (*)`**（`craft_Vqa` R@1 `+10.00pp`，`gorilla_pytorch` R@5 `+9.30pp`，`gorilla_huggingface` 全指标正增），且无灾难性遗忘（对比 SRA-Bench 蒸馏提升 `+20.25pp`）
+- [x] **P5-2：零依赖交互式技能检索与功能重排演示系统（`demo/`）**：完成 [demo/server.py](file:///c:/Users/22644/Desktop/NLP学习/实验推进/demo/server.py)、`demo/index.html`、`demo/demo_data.json`（6 任务×4 真实案例实时权重滑块 + 756 技能自定义 Query 沙盒）并通过 HTTP 端到端自检
+
 ---
 
 ## 附录：全程红线与工程纪律 Checklist

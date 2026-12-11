@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkillSight-Rerank｜功能感知智能体技能检索重排演示系统</title>
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --card2: #162032; --border: #334155;
+      --text: #f1f5f9; --muted: #94a3b8; --accent: #38bdf8; --teal: #2dd4bf;
+      --gold: #facc15; --coral: #fb7185; --green: #4ade80;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Microsoft YaHei", "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); }
+    header { background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%); border-bottom: 1px solid var(--border); padding: 18px 28px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    header h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: 0.3px; }
+    header .sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .tabs { display: flex; gap: 8px; }
+    .tab { padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; font-size: 13px; font-weight: 600; }
+    .tab.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+    .container { max-width: 1380px; margin: 0 auto; padding: 20px 24px 40px; }
+    .controls { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr 1fr; gap: 16px; align-items: end; margin-bottom: 18px; }
+    @media (max-width: 1050px) { .controls { grid-template-columns: 1fr 1fr; } }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+    select, input[type="text"], textarea { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .val-badge { float: right; color: var(--accent); font-family: monospace; }
+    .query-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; margin-bottom: 18px; display: grid; grid-template-columns: 1.7fr 1fr; gap: 20px; }
+    @media (max-width: 960px) { .query-box { grid-template-columns: 1fr; } }
+    .q-text { font-size: 13px; line-height: 1.6; color: #e2e8f0; max-height: 150px; overflow-y: auto; white-space: pre-wrap; background: var(--bg); padding: 12px; border-radius: 8px; border: 1px solid var(--border); }
+    .profile-box { background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+    .chip { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11.5px; margin: 3px 4px 3px 0; font-family: monospace; }
+    .chip-api { background: rgba(45,212,191,0.16); color: var(--teal); border: 1px solid rgba(45,212,191,0.35); }
+    .chip-dom { background: rgba(56,189,248,0.16); color: var(--accent); border: 1px solid rgba(56,189,248,0.35); }
+    .chip-key { background: rgba(148,163,184,0.16); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.3); }
+    .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 960px) { .cols { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .panel-hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .panel-hd h2 { margin: 0; font-size: 15px; }
+    .stat-pill { font-size: 12px; padding: 4px 10px; border-radius: 999px; font-weight: 700; }
+    .hit { background: rgba(74,222,128,0.18); color: var(--green); border: 1px solid rgba(74,222,128,0.4); }
+    .miss { background: rgba(251,113,133,0.18); color: var(--coral); border: 1px solid rgba(251,113,133,0.4); }
+    .skill-card { background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 13px; margin-bottom: 10px; transition: transform 0.12s; }
+    .skill-card.gold { border-color: var(--green); background: rgba(74,222,128,0.07); }
+    .skill-card.web { border-color: rgba(251,113,133,0.45); }
+    .sk-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 5px; }
+    .sk-rank { font-weight: 800; font-size: 13px; color: var(--accent); min-width: 28px; }
+    .sk-name { font-weight: 700; font-size: 13.5px; flex: 1; word-break: break-word; }
+    .badge { font-size: 11px; padding: 2px 7px; border-radius: 6px; font-weight: 700; white-space: nowrap; }
+    .b-gold { background: var(--green); color: #052e16; }
+    .b-web { background: rgba(251,113,133,0.22); color: var(--coral); }
+    .b-fam { background: rgba(56,189,248,0.18); color: var(--accent); }
+    .b-up { background: rgba(74,222,128,0.2); color: var(--green); }
+    .b-dn { background: rgba(251,113,133,0.2); color: var(--coral); }
+    .sk-desc { font-size: 12px; color: var(--muted); line-height: 1.45; margin-bottom: 6px; }
+    .sk-bars { display: flex; gap: 10px; font-size: 11px; font-family: monospace; color: #cbd5e1; flex-wrap: wrap; }
+    .hidden { display: none; }
+    .btn { background: var(--accent); color: #0f172a; border: none; border-radius: 8px; padding: 9px 18px; font-weight: 700; cursor: pointer; font-size: 13px; }
+    .btn:hover { opacity: 0.9; }
+    .preset-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .preset-btn { background: var(--card2); color: var(--accent); border: 1px solid var(--border); border-radius: 6px; padding: 5px 10px; font-size: 12px; cursor: pointer; }
+  </style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>SkillSight-Rerank｜基于功能感知重排的智能体技能检索演示系统</h1>
+    <div class="sub">本科毕业论文交互演示 · SRA-Bench 5,400（SkillSight R@10 92.52% / 零 LLM 蒸馏 CE 93.70% Unseen）</div>
+  </div>
+  <div class="tabs">
+    <button class="tab active" id="tab-cases" onclick="switchTab('cases')">SRA-Bench 真实案例重排</button>
+    <button class="tab" id="tab-sandbox" onclick="switchTab('sandbox')">自定义 Query 实时沙盒</button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- TAB 1: Real SRA-Bench Cases -->
+  <div id="view-cases">
+    <div class="controls">
+      <div>
+        <label>选择真实评测查询（6 任务 × 4 精选案例）</label>
+        <select id="case-select" onchange="renderCase()"></select>
+      </div>
+      <div>
+        <label>基础检索器</label>
+        <select id="ret-select" onchange="renderCase()">
+          <option value="SkillSight">SkillSight (86.09 → 92.52 / 93.70)</option>
+          <option value="Dense">Dense Qwen3-0.6B (66.00 → 81.25)</option>
+        </select>
+      </div>
+      <div>
+        <label>领域先验权重 w_fam <span class="val-badge" id="v-fam">2.0</span></label>
+        <input type="range" id="w-fam" min="0" max="3" step="0.25" value="2.0" oninput="renderCase()" />
+      </div>
+      <div>
+        <label>O(1) 画像权重 w_func_v3 <span class="val-badge" id="v-func">0.5</span></label>
+        <input type="range" id="w-func" min="0" max="1.5" step="0.1" value="0.5" oninput="renderCase()" />
+      </div>
+      <div>
+        <label>零 LLM 蒸馏 CE 权重 w_ce <span class="val-badge" id="v-ce">0.5</span></label>
+        <input type="range" id="w-ce" min="0" max="1.5" step="0.1" value="0.5" oninput="renderCase()" />
+      </div>
+    </div>
+
+    <div class="preset-row">
+      <button class="preset-btn" onclick="applyPreset(0,0,0)">① 仅基础检索 (Base)</button>
+      <button class="preset-btn" onclick="applyPreset(2.0,0,0)">② +领域先验 (Stage 1)</button>
+      <button class="preset-btn" onclick="applyPreset(2.0,0.5,0)">③ +O(1) 功能画像 (func_v3, 1 LLM)</button>
+      <button class="preset-btn" onclick="applyPreset(2.0,0,0.5)">④ +零 LLM 蒸馏 CE (0 LLM, 79ms)</button>
+      <button class="preset-btn" onclick="applyPreset(2.0,0.5,0.5)">⑤ 终极混合重排 (Hybrid)</button>
+    </div>
+
+    <div class="query-box">
+      <div>
+        <label id="q-meta">查询正文</label>
+        <div class="q-text" id="q-text"></div>
+      </div>
+      <div class="profile-box">
+        <label>提取的 O(1) 查询侧功能需求画像（Head+Tail 截断）</label>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">核心方法 / API / 公式：</div>
+        <div id="p-apis"></div>
+        <div style="font-size:12px;color:var(--muted);margin:8px 0 4px;">数据源 / 领域实体：</div>
+        <div id="p-dom"></div>
+        <div style="font-size:12px;color:var(--muted);margin:8px 0 4px;">关键功能术语：</div>
+        <div id="p-keys"></div>
+      </div>
+    </div>
+
+    <div class="cols">
+      <div class="panel">
+        <div class="panel-hd">
+          <h2>原始基础检索 Top-6（Base）</h2>
+          <span class="stat-pill" id="stat-base"></span>
+        </div>
+        <div id="list-base"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-hd">
+          <h2>多信号功能感知重排 Top-6（实时联动）</h2>
+          <span class="stat-pill" id="stat-rerank"></span>
+        </div>
+        <div id="list-rerank"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: Live Custom Query Sandbox -->
+  <div id="view-sandbox" class="hidden">
+    <div class="controls" style="grid-template-columns: 2fr 1fr 1fr 1fr auto;">
+      <div>
+        <label>输入任意任务查询（英文技术/数学/医疗/工具查询）</label>
+        <input type="text" id="sb-query" value="Calculate the Creatinine Clearance using Cockcroft-Gault equation for a 65-year-old male patient" />
+      </div>
+      <div>
+        <label>目标任务族（OOF 领域路由）</label>
+        <select id="sb-fam">
+          <option value="auto">自动抑制 web 干扰</option>
+          <option value="medcalcbench" selected>medcalcbench</option>
+          <option value="bigcodebench">bigcodebench</option>
+          <option value="toolqa">toolqa</option>
+          <option value="theoremqa">theoremqa</option>
+          <option value="logicbench">logicbench</option>
+          <option value="champ">champ</option>
+        </select>
+      </div>
+      <div>
+        <label>w_fam <span class="val-badge" id="sb-vfam">1.0</span></label>
+        <input type="range" id="sb-wfam" min="0" max="2" step="0.25" value="1.0" oninput="document.getElementById('sb-vfam').textContent=this.value" />
+      </div>
+      <div>
+        <label>w_func <span class="val-badge" id="sb-vfunc">0.6</span></label>
+        <input type="range" id="sb-wfunc" min="0" max="1.5" step="0.1" value="0.6" oninput="document.getElementById('sb-vfunc').textContent=this.value" />
+      </div>
+      <button class="btn" onclick="runSandbox()">实时重排</button>
+    </div>
+    <div class="cols">
+      <div class="panel">
+        <div class="panel-hd"><h2>词法基线 Top-6（含 Web 池干扰）</h2></div>
+        <div id="sb-base"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-hd"><h2>领域 + 功能感知重排 Top-6</h2></div>
+        <div id="sb-rerank"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let CASES = [];
+
+async function init() {
+  const res = await fetch('/api/cases');
+  const data = await res.json();
+  CASES = data.cases;
+  const sel = document.getElementById('case-select');
+  CASES.forEach((c, i) => {
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = `[${c.task}] ${c.query_id} (Gold: ${c.gold_skills.join(', ')})`;
+    sel.appendChild(opt);
+  });
+  renderCase();
+}
+
+function switchTab(t) {
+  document.getElementById('view-cases').classList.toggle('hidden', t !== 'cases');
+  document.getElementById('view-sandbox').classList.toggle('hidden', t !== 'sandbox');
+  document.getElementById('tab-cases').classList.toggle('active', t === 'cases');
+  document.getElementById('tab-sandbox').classList.toggle('active', t === 'sandbox');
+}
+
+function applyPreset(wf, wfn, wce) {
+  document.getElementById('w-fam').value = wf;
+  document.getElementById('w-func').value = wfn;
+  document.getElementById('w-ce').value = wce;
+  renderCase();
+}
+
+function renderChips(elId, arr, cls) {
+  const el = document.getElementById(elId);
+  el.innerHTML = (arr && arr.length) ? arr.map(x => `<span class="chip ${cls}">${x}</span>`).join('') : '<span style="color:#64748b;font-size:12px;">(无)</span>';
+}
+
+function renderSkillList(elId, list, baseRankMap, showDelta) {
+  const el = document.getElementById(elId);
+  el.innerHTML = list.slice(0, 6).map((s, idx) => {
+    const rk = idx + 1;
+    let deltaHtml = '';
+    if (showDelta && baseRankMap[s.skill_id]) {
+      const diff = baseRankMap[s.skill_id] - rk;
+      if (diff > 0) deltaHtml = `<span class="badge b-up">▲ +${diff}</span>`;
+      else if (diff < 0) deltaHtml = `<span class="badge b-dn">▼ ${diff}</span>`;
+    }
+    const cardCls = s.is_gold ? 'gold' : (s.true_family === 'web' ? 'web' : '');
+    const famCls = s.true_family === 'web' ? 'b-web' : 'b-fam';
+    return `
+      <div class="skill-card ${cardCls}">
+        <div class="sk-top">
+          <span class="sk-rank">#${rk}</span>
+          <span class="sk-name">${s.name}</span>
+          ${deltaHtml}
+          <span class="badge ${famCls}">${s.true_family}</span>
+          ${s.is_gold ? '<span class="badge b-gold">GOLD ✓</span>' : ''}
+        </div>
+        <div class="sk-desc">${s.description || '(无描述)'}</div>
+        <div class="sk-bars">
+          <span>ID: ${s.skill_id}</span>
+          <span>base=${s.s_base.toFixed(3)}</span>
+          <span>fam=${s.family_oof.toFixed(0)}</span>
+          <span>func_v3=${s.func_v3.toFixed(3)}</span>
+          <span>CE=${s.ce_distilled.toFixed(3)}</span>
+          ${s._total !== undefined ? `<span style="color:var(--accent);font-weight:700;">total=${s._total.toFixed(3)}</span>` : ''}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function renderCase() {
+  if (!CASES.length) return;
+  const c = CASES[parseInt(document.getElementById('case-select').value, 10)];
+  const ret = document.getElementById('ret-select').value;
+  const wf = parseFloat(document.getElementById('w-fam').value);
+  const wfn = parseFloat(document.getElementById('w-func').value);
+  const wce = parseFloat(document.getElementById('w-ce').value);
+  document.getElementById('v-fam').textContent = wf.toFixed(2);
+  document.getElementById('v-func').textContent = wfn.toFixed(1);
+  document.getElementById('v-ce').textContent = wce.toFixed(1);
+
+  document.getElementById('q-meta').textContent = `查询正文 · ${c.query_id}（任务族：${c.task} | Gold: ${c.gold_skills.join(', ')}）`;
+  document.getElementById('q-text').textContent = c.query_text;
+  renderChips('p-apis', c.profile.methods_or_apis, 'chip-api');
+  renderChips('p-dom', c.profile.data_source_or_domain, 'chip-dom');
+  renderChips('p-keys', c.profile.key_terms, 'chip-key');
+
+  const items = c.retrievers[ret].map(x => ({...x}));
+  const baseList = [...items].sort((a, b) => b.s_base - a.s_base);
+  const baseRankMap = {};
+  baseList.forEach((x, i) => { baseRankMap[x.skill_id] = i + 1; });
+
+  const rerankList = items.map(x => ({
+    ...x,
+    _total: x.s_base + wf * x.family_oof + wfn * x.func_v3 + wce * x.ce_distilled
+  })).sort((a, b) => b._total - a._total);
+
+  const bHit1 = baseList[0] && baseList[0].is_gold;
+  const bHit5 = baseList.slice(0, 5).some(x => x.is_gold);
+  const rHit1 = rerankList[0] && rerankList[0].is_gold;
+  const rHit5 = rerankList.slice(0, 5).some(x => x.is_gold);
+
+  const sb = document.getElementById('stat-base');
+  sb.className = 'stat-pill ' + (bHit1 ? 'hit' : 'miss');
+  sb.textContent = bHit1 ? 'Hit@1 ✓' : (bHit5 ? 'Hit@5 (非 Rank-1)' : 'Top-5 未命中 ✗');
+
+  const sr = document.getElementById('stat-rerank');
+  sr.className = 'stat-pill ' + (rHit1 ? 'hit' : 'miss');
+  sr.textContent = rHit1 ? 'Hit@1 ✓' : (rHit5 ? 'Hit@5 (非 Rank-1)' : 'Top-5 未命中 ✗');
+
+  renderSkillList('list-base', baseList, baseRankMap, false);
+  renderSkillList('list-rerank', rerankList, baseRankMap, true);
+}
+
+async function runSandbox() {
+  const res = await fetch('/api/sandbox', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      query: document.getElementById('sb-query').value,
+      family: document.getElementById('sb-fam').value,
+      w_fam: parseFloat(document.getElementById('sb-wfam').value),
+      w_func: parseFloat(document.getElementById('sb-wfunc').value),
+    })
+  });
+  const data = await res.json();
+  const fmt = (arr) => arr.map((s, i) => `
+    <div class="skill-card ${s.family==='web'?'web':''}">
+      <div class="sk-top">
+        <span class="sk-rank">#${i+1}</span>
+        <span class="sk-name">${s.name}</span>
+        <span class="badge ${s.family==='web'?'b-web':'b-fam'}">${s.family}</span>
+      </div>
+      <div class="sk-desc">${s.description}</div>
+      <div class="sk-bars">
+        <span>ID: ${s.skill_id}</span>
+        <span>base=${s.s_base}</span>
+        <span>fam=${s.family_oof}</span>
+        <span>func=${s.func_score}</span>
+        <span style="color:var(--accent);font-weight:700;">total=${s.s_total}</span>
+      </div>
+    </div>`).join('');
+  document.getElementById('sb-base').innerHTML = fmt(data.base_top);
+  document.getElementById('sb-rerank').innerHTML = fmt(data.rerank_top);
+}
+
+init();
+</script>
+</body>
+</html>
