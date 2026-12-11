@@ -138,6 +138,10 @@
   - [x] `Zero_Skill` `63.0%` → `Dense_Base` `65.5%` → **`Dense_Rerank` `68.5%`（`+5.5pp *` vs Zero-Skill，`+3.0pp` vs Dense Base）**；`SkillSight` 在 `logicbench` 上 `78% → 82%`（`+4.0pp`）
   - [x] **强因果验证**：全部 800 次带技能执行中，Top-3 命中 Gold 时准确率 **`72.1%`** vs 未命中 **`58.4%`（`+13.7pp`）**；Dense 救回子集（n=17）由 `52.9% → 64.7%`（`+11.8pp`），SkillSight 救回子集（n=25）由 `80.0% → 84.0%`（`+4.0pp`）
   - [x] **揭示上下文注入新洞见**：在 `medcalcbench` 上 Top-3 塞入过多高相似同族近邻计算器（FM）反而比无关 `web_` 更易干扰 Agent（`88% → 82%`），直接论证了追求 **Top-1 精度（R@1）** 与自适应截断的重要性
+- [x] **P6-2：同名逆转蒸馏 `BAAI/bge-reranker-v2-m3`（568M 长上下文 `max_len=768` · V100 GPU 1）**（`v100_distill_bge_v2_m3.py` / `eval_bge_v2_m3_distill.py` / `ce_bge_v2_m3_eval_summary.md`）：
+  - [x] 直接呼应第 2 章反派基线（零样本 `54.23`），零 Gold 蒸馏 2 轮（`2,127s`，推理 `292.6 ms/query`，**0 次 LLM 调用**）
+  - [x] **Unseen-4,277**：彻底逆转零样本退化（`fam+v2m3_zeroshot` R@1 `-1.85pp/-1.80pp ***`）——蒸馏后 **Dense 达 R@1 `0.5809 (+2.98pp ***)` / R@10 `0.8138 (+0.44pp ***)`**；**SkillSight 达 R@1 `0.6344 (+2.74pp ***)` / R@5 `0.8894 (+2.82pp ***)` / R@10 `0.9386 (+1.85pp ***)`（`fail@10 4.3%`，单模型 `0.9288` 亦反超 `family_oof`）**
+  - [x] **Holdout-600**：SkillSight + 蒸馏 `v2-m3` 达 **R@10 `0.9086 (+2.46pp ***)`**，以 **0 次 LLM 调用直接反超 1-LLM 教师 `func_v3`（`0.9082`）**；与 `bge-reranker-base`（`79.4 ms/q`, `0.9370`）构成清晰的规模—延迟权衡曲线
 
 ---
 
