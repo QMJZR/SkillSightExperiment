@@ -20,3 +20,7 @@ transfer.zip
 rclone.conf
 .cos_key
 *.pem
+
+# 交接文档含本地凭证，只在本地保留
+交接文档_*.md
+docs/交接文档_*.md
