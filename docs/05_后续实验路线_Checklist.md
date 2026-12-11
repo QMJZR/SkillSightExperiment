@@ -105,6 +105,11 @@
 - [x] **P1-1：SkillSight + 族先验之上的 Validation 200 功能槽匹配**（`val_slot_skillsight_pilot.py` / `val_slot_skillsight_summary.md`）：在最强基线 SkillSight + OOF 族先验之上额外带来 **R@1 `+4.62pp (**)`、R@5 `+6.62pp (***)`、R@10 `+4.08pp (***)`（`0.7704→0.8113`）、MRR@10 `+4.64pp (***)`**，`fail@10` 从 `19.0%` 再降至 `15.5%`
 - [x] **P1-2：ToolRet 外部基准神经稠密检索对照（`BAAI/bge-small-en-v1.5`）**（`external_toolret_dense.py` / `external_toolret_dense_summary.md`）：全量 1,252 条 Stage 1 干净池 `+11.42pp (***)` / 67.8% 污染池 `+13.58pp (***)`；分层 120 条 Stage 2 功能槽在干净池再增 **R@1 `+10.00pp (***)` / R@5 `+6.67pp (***)` / MRR@10 `+8.08pp (***)`**，污染池再增 **R@1 `+10.00pp (***)` / R@5 `+5.83pp (**)` / MRR@10 `+7.88pp (***)`**
 
+### 4.5 效率—精度帕累托突破（P2 全部完成）
+- [x] **P2-1：跨 6 任务 $O(1)$ Query 侧功能画像重排（Validation 200，1 次调用/query，15× 加速）**（`val_query_profile_o1.py` / `val_query_profile_o1_summary.md`）：离线匹配仅 `16 ms/query` 覆盖全量 Top-100，在 Validation 200 上全面反超 15 次成对打分（SkillSight 之上 **R@1 `+5.63pp (**)` / R@5 `+10.21pp (***)` / R@10 `+7.25pp (***)`**，`fail@10` 降至 `11.5%`，`medcalcbench` 达 `R@10=1.000`）
+- [x] **P2-2：MedCalcBench 长查询尾部截断消融**（`medcalc_tail_ablation.py` / `medcalc_tail_ablation_summary.md`）：定位 73.1% 临床病历超过 1,400 字符导致尾部 `Task:` 丢失，改用 Head+Tail 截断后 Gold vs FM AUROC 从 **`0.356` 跃升至 `1.000`（`0.984 vs 0.619`）**
+- [x] **P2-3：严格未见 Holdout（600 条，每任务 100 条）泛化验证**（`holdout600_query_profile_o1.py` / `holdout600_query_profile_o1_summary.md`）：固定验证集 `w=0.5`，Dense 与 SkillSight 全部 6 个任务全线正向提升——Dense **R@1 `+4.06pp (***)` / R@5 `+2.73pp (***)` / R@10 `+1.78pp (***)`**；SkillSight **R@1 `+5.04pp (***)` / R@5 `+3.33pp (***)` / R@10 `+2.42pp (***)`（`0.8840→0.9082`，`fail@10` 降至 `5.7%`）**
+
 ---
 
 ## 附录：全程红线与工程纪律 Checklist
