@@ -156,3 +156,23 @@
 - [ ] **GPU 服务器规范**：共享 V100 严禁占用卡 2；编码统一走 `encoder_v100.py`（强制 FP16 + mem-efficient SDPA，关闭 GQA math 退回以防 8k OOM）
 - [ ] **LLM API 规范**：OpenCode Go 必须走 `/inference/go/openai/v1` 前缀（防 402 余额扣费）；避开 `glm-5.3` 纯推理模型，使用 `glm-5.3-flash` 或 `deepseek-v4.1-flash`（`max_tokens >= 4000`）
 - [ ] **三端备份与密钥隔离**：服务器 `/root/skillret` 存在定期清理风险，每次实验跑完立即同步结果至本地 `repo_staging/`、腾讯云 COS（`rclone`）及 GitHub；**严禁向 Git 仓库提交 `providers.json` 或含明文密钥的交接文档**
+
+---
+
+## 审查后续加固实验（2026-12-11，按 `06_实验审查与改进建议.md` 逐项落地）
+
+详见 [06_实验审查与改进建议.md](06_实验审查与改进建议.md)：
+
+- [x] **P0-1**：Query 侧 5-fold OOF 任务分类器 + 双向软概率领域匹配 `fam_pred_soft`（`query_task_classifier_p01.py` / `p01_query_task_classifier_summary.md`）：SRA-Bench query 分类准确率 **99.20%**（任务名文本出现率 0.11%），`fam_pred_soft` 与已知 $t_q$ 在 Dense（`0.8052` vs `0.8049`, `ns`）和 SkillSight（`0.9079` vs `0.9082`, `ns`）上统计无差异；ToolRet query 分类 **93.05%**，`fam_pred_soft` 在干净池 `+4.55pp ***` → 污染池 `+7.83pp ***`
+- [x] **P0-2 + P1-5**：严格未见 `Unseen-4,277` 单一口径统一主表（零元数据 `fam_pred_soft` + Holm-Bonferroni 多重比较校正 + Val-200 零泄漏 7×7 灵敏度 + 学生 vs 教师直接 Bootstrap，`p02_unified_unseen4277_master.py` / `p02_unified_unseen4277_summary.md`）：Dense `func_v3 0.8161` / `Hybrid 0.8173 (+15.14pp ***)`；SkillSight `func_v3 0.9328` / `CE_base 0.9361 (+0.33pp vs teacher, p=0.0304 *)` / `Hybrid 0.9390 (+6.65pp ***)`
+- [x] **P0-3**：严格对齐族先验后残余失败口径重算 FM 估计与总体回权（`p03_fm_post_family_recompute.py` / `p03_fm_aligned_summary.md`）：残余 `fail@10`（n=54）样本 `26.3% [16.1%, 38.9%]` / 回权 **`28.9%`（4.42pp）**；残余 `fail@5`（n=77）回权 **`29.6%`（5.23pp）**
+- [x] **P0-4**：扩充 100% 人工核验硬负例 FPER 评测集至 **105 条 query**（Dense `n=98`/277 对，SkillSight `n=100`/302 对，严格同族 `n=56/57`，`p04_expanded_fper_eval.py` / `p04_expanded_fper_summary.md`）：Dense 严格同族 Query FPER `50.0% → 32.1% (+10/-0, p=0.0020 **)`，Pair FPER `58.1% → 41.0% (+19/-1, p<0.0001 ***)`；SkillSight 全集 Pair FPER `20.5% → 16.9% (p=0.0074 **)`
+- [x] **P0-5**：HyDE / Query2doc 查询扩展受控公平对照（Holdout-600，同款 LLM + 同款 Head+Tail + 同款 `Qwen3-0.6B` V100 重编码，`p05_hyde_query2doc_gen.py` / `v100_encode_hyde_q2d.py` / `p05_hyde_query2doc_eval.py`）：本文 $O(1)$ 结构化画像免 GPU 重编码、延迟低 2.25×、Token 少 45%，Dense R@1 显著超越 `HyDE_Dense (+2.75pp ***)` 与 `Query2doc_Dense (+3.60pp ***)`
+- [x] **P1-1**：端到端智能体干预拓展（`p11_e2e_expanded_eval.py` / `p11b_e2e_bigcodebench_sandbox.py` / `p11c_e2e_second_agent_deepseek.py`）：
+  - [x] **P1-1a（Unseen-200 × 9 条件，精确 McNemar）**：`Oracle_Gold 72.5% (+9.5pp, p=0.0013 **)`；`Dense_Top1 69.5% (+6.5pp, p=0.0241 *)`；`SkillSight_Rerank_AdaptK`（avg K=1.87）达 **`72.0% (+9.0pp, p=0.0021 **)`**，兑现 Oracle 上界 94.7% 且消除 `medcalcbench` 近邻 FM 干扰（`82% → 90%`）
+  - [x] **P1-1b（BigCodeBench 真实 Python `unittest` 沙箱，n=50 严格未见）**：`300/300` 零异常，揭示诚实零结果（6 条件含 `Oracle_Gold` 均为 `46%–52%`，`Oracle_Gold 48.0% == Zero_Skill 48.0%`），界定标准库速查文档 vs 非参数公式/规则的下游价值边界
+  - [x] **P1-1c（跨模型 `deepseek-v4.1-flash`，n=80）**：`Zero 77.5%` → `Dense_Base 76.2% (-1.3pp)` → **`Dense_Rerank 78.8% (+1.2pp / +2.6pp vs Base)`** → `Oracle_Gold 80.0%`
+- [x] **P1-3 + P1-4**：MedCalc 截断 AUROC 10,000 次 Bootstrap 95% CI（`0.3563 [0.2130, 0.5074] → 1.0000 [1.0000, 1.0000]`）与统一在线延迟/Token/费用/硬件表（`p14_unified_efficiency_table.py` / `p14_unified_efficiency_table.md`）
+- [x] **P1-2**：零 Gold 蒸馏 3 种子（42/100/2026）稳健性与同数据 Gold 有监督上界（V100 GPU 1，`v100_p12_multiseed_and_sup.py` / `p12_eval_multiseed_and_sup.py` / `p12_multiseed_and_sup_summary.md`）：Dense `R@1 0.5759±0.0011 / R@10 0.8137±0.0003`（恢复有监督 `0.8157` 增益的 **62.9%**）；SkillSight `R@1 0.6199±0.0008 / R@10 0.9367±0.0008`（恢复有监督 `0.9382` 增益的 **91.9%**，`fail@10 4.4%–4.5%` 优于有监督 `4.6%`）
+- [x] **P2 写作与图表修订**：升级 6 张高清论文插图（`fig1`–`fig6`，新增 `fig6_e2e_agent_intervention`）、全面重写 `毕业论文_全稿.md` 与 `数字核对_v2.md`，并同步至 `交接文档_20261207.md`、`repo_staging/`、GitHub 与腾讯云 COS
+

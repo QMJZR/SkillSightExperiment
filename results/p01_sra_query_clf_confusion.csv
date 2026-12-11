@@ -1,0 +1,7 @@
+﻿,pred_bigcodebench,pred_champ,pred_logicbench,pred_medcalcbench,pred_theoremqa,pred_toolqa
+true_bigcodebench,1140,0,0,0,0,0
+true_champ,0,205,0,0,18,0
+true_logicbench,0,0,759,0,1,0
+true_medcalcbench,0,0,0,1100,0,0
+true_theoremqa,0,21,1,0,723,2
+true_toolqa,0,0,0,0,0,1430

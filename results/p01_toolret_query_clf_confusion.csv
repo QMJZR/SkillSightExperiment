@@ -1,0 +1,7 @@
+﻿,pred_craft_Math_algebra,pred_craft_Tabmwp,pred_craft_Vqa,pred_gorilla_huggingface,pred_gorilla_pytorch,pred_gorilla_tensor
+true_craft_Math_algebra,268,10,1,1,0,0
+true_craft_Tabmwp,6,167,1,0,0,0
+true_craft_Vqa,2,4,189,5,0,0
+true_gorilla_huggingface,2,0,1,478,1,18
+true_gorilla_pytorch,0,0,0,5,38,0
+true_gorilla_tensor,2,0,0,28,0,25

@@ -1,0 +1,6 @@
+﻿condition,Agent_Acc,dAcc_vs_Zero,win_loss,mcnemar_p,Acc_medcalcbench,Acc_logicbench,Acc_theoremqa,Acc_champ
+Zero_Skill,0.775,0.0,+0/-0,1.0,0.9,0.9,0.8,0.5
+Dense_Base,0.7625,-0.012500000000000067,+1/-2,1.0,0.85,0.9,0.8,0.5
+Dense_Rerank,0.7875,0.012499999999999956,+2/-1,1.0,0.85,0.95,0.8,0.55
+SkillSight_Rerank_AdaptK,0.775,0.0,+1/-1,1.0,0.85,0.9,0.8,0.55
+Oracle_Gold,0.8,0.025000000000000022,+3/-1,0.625,0.85,1.0,0.8,0.55

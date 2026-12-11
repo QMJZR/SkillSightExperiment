@@ -1,0 +1,435 @@
+#!/usr/bin/env python
+"""Generate 6 publication-ready high-resolution thesis figures (PNG 300dpi + PDF vector)
+directly from verified review-hardened CSVs (P0-1 through P1-5):
+  1. fig1_failure_stage_decomposition: Stage 1 metadata-free OOF (q & s) vs given t_q vs Oracle
+  2. fig2_rerank_ablation_and_fper: Unified Unseen-4,277 ablation + Expanded FPER (n=98/100, Wilson CI)
+  3. fig3_bigcode_granularity_evolution: BigCodeBench API granularity & net gain above family prior
+  4. fig4_toolret_external_boundary: ToolRet Clean vs Web-Polluted ecological boundary (Qwen3 & TF-IDF)
+  5. fig5_pareto_and_sensitivity: True Online-Latency Pareto Frontier (log-ms) + Val-200 Sensitivity Heatmap
+  6. fig6_e2e_agent_intervention: 9-Condition E2E Causal Intervention (Oracle-Gold & Adaptive Top-K)
+"""
+from __future__ import annotations
+
+from pathlib import Path
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "DejaVu Sans"]
+plt.rcParams["axes.unicode_minus"] = False
+plt.rcParams["figure.dpi"] = 300
+
+BASE = Path(r"C:\Users\22644\Desktop\NLP学习\实验推进")
+AUD = BASE / "outputs" / "audit_20261123"
+EXT = BASE / "outputs" / "external_toolret"
+FIG_DIR = BASE / "docs" / "毕设正稿" / "figures"
+FIG_DIR.mkdir(parents=True, exist_ok=True)
+
+PALETTE = {
+    "navy": "#1B4965",
+    "teal": "#2A9D8F",
+    "coral": "#E76F51",
+    "amber": "#E9C46A",
+    "slate": "#6C757D",
+    "purple": "#6A4C93",
+    "blue": "#3A86FF",
+}
+
+
+def save_fig(fig, stem: str) -> None:
+    fig.savefig(FIG_DIR / f"{stem}.png", dpi=300, bbox_inches="tight")
+    fig.savefig(FIG_DIR / f"{stem}.pdf", bbox_inches="tight")
+    plt.close(fig)
+    print(f"  Saved {stem}.png & .pdf")
+
+
+def fig1_failure_stage_decomposition() -> None:
+    df = pd.read_csv(AUD / "p01_sra_query_clf_stage1.csv")
+
+    variants = [
+        "0_base",
+        "1b_fam_pred_soft (P(f|q)*I[f(s)])",
+        "1d_fam_given_tq (true t_q, OOF s)",
+        "1e_fam_oracle_both",
+    ]
+    labels = [
+        "基础检索\n(Baseline)",
+        "+ 双向盲预测软先验\n(OOF q & s)",
+        "+ 已知任务单向先验\n(true t_q, OOF s)",
+        "+ 真实前缀上界\n(Oracle)",
+    ]
+
+    d_r10 = [float(df[(df["retriever"] == "Dense") & (df["variant"] == v)]["R@10"].iloc[0]) * 100 for v in variants]
+    s_r10 = [float(df[(df["retriever"] == "SkillSight") & (df["variant"] == v)]["R@10"].iloc[0]) * 100 for v in variants]
+    d_f10 = [float(df[(df["retriever"] == "Dense") & (df["variant"] == v)]["fail@10"].iloc[0]) * 100 for v in variants]
+    s_f10 = [float(df[(df["retriever"] == "SkillSight") & (df["variant"] == v)]["fail@10"].iloc[0]) * 100 for v in variants]
+
+    fig, axes = plt.subplots(1, 2, figsize=(11.2, 4.3))
+    x = np.arange(len(variants))
+    w = 0.35
+
+    b1 = axes[0].bar(x - w / 2, d_r10, w, label="Dense (Qwen3-0.6B)", color=PALETTE["navy"])
+    b2 = axes[0].bar(x + w / 2, s_r10, w, label="SkillSight", color=PALETTE["teal"])
+    axes[0].set_title("(a) 零元数据双向 OOF 软领域先验 vs 已知 t_q（SRA-Bench 5,400）", fontsize=10.5, pad=10)
+    axes[0].set_ylabel("Macro R@10 (%)", fontsize=10)
+    axes[0].set_xticks(x)
+    axes[0].set_xticklabels(labels, fontsize=8.5)
+    axes[0].set_ylim(55, 100)
+    axes[0].grid(axis="y", linestyle="--", alpha=0.35)
+    axes[0].legend(frameon=False, fontsize=9)
+    for bars in (b1, b2):
+        for bar in bars:
+            h = bar.get_height()
+            axes[0].text(bar.get_x() + bar.get_width() / 2, h + 0.8, f"{h:.2f}", ha="center", va="bottom", fontsize=8.2)
+
+    b3 = axes[1].bar(x - w / 2, d_f10, w, label="Dense fail@10", color=PALETTE["coral"])
+    b4 = axes[1].bar(x + w / 2, s_f10, w, label="SkillSight fail@10", color=PALETTE["purple"])
+    axes[1].set_title("(b) 第一层领域不匹配消除后的 fail@10 降幅", fontsize=10.5, pad=10)
+    axes[1].set_ylabel("fail@10 (%)", fontsize=10)
+    axes[1].set_xticks(x)
+    axes[1].set_xticklabels(labels, fontsize=8.5)
+    axes[1].set_ylim(0, 33)
+    axes[1].grid(axis="y", linestyle="--", alpha=0.35)
+    axes[1].legend(frameon=False, fontsize=9)
+    for bars in (b3, b4):
+        for bar in bars:
+            h = bar.get_height()
+            axes[1].text(bar.get_x() + bar.get_width() / 2, h + 0.5, f"{h:.1f}%", ha="center", va="bottom", fontsize=8.2)
+
+    fig.tight_layout()
+    save_fig(fig, "fig1_failure_stage_decomposition")
+
+
+def fig2_rerank_ablation_and_fper() -> None:
+    m_df = pd.read_csv(AUD / "p02_unified_unseen4277_master.csv")
+    f_df = pd.read_csv(AUD / "p04_expanded_fper_summary.csv")
+
+    def pick_m(ret: str, cfg: str) -> pd.Series:
+        return m_df[(m_df["retriever"] == ret) & (m_df["config"] == cfg)].iloc[0]
+
+    cfgs = [
+        ("Base", "0_base"),
+        ("RRF(4路)", "7_RRF_4signal (param-free)"),
+        ("+Fam_soft", "1a_fam_pred_soft (OOF q&s)"),
+        ("+Func_v2", "2_fam_soft + func_v2"),
+        ("+Func_v3\n(1-LLM)", "3a_fam_soft + func_v3 (1-LLM)"),
+        ("+CE_distill\n(0-LLM)", "5a_fam_soft + CE_base_distill"),
+        ("Hybrid\n(v3+CE)", "6a_Hybrid_soft (v3+CE_base)"),
+    ]
+
+    fig, axes = plt.subplots(1, 2, figsize=(11.8, 4.4))
+
+    xl = np.arange(len(cfgs))
+    w = 0.36
+    d_r10 = [float(pick_m("Dense", c)["R@10"]) * 100 for _, c in cfgs]
+    s_r10 = [float(pick_m("SkillSight", c)["R@10"]) * 100 for _, c in cfgs]
+    b1 = axes[0].bar(xl - w / 2, d_r10, w, label="Dense Macro R@10", color=PALETTE["navy"])
+    b2 = axes[0].bar(xl + w / 2, s_r10, w, label="SkillSight Macro R@10", color=PALETTE["teal"])
+    axes[0].set_title("(a) 严格未见 Unseen-4,277 统一主表消融（零元数据 fam_soft）", fontsize=10.2, pad=10)
+    axes[0].set_ylabel("Macro R@10 (%)", fontsize=10)
+    axes[0].set_xticks(xl)
+    axes[0].set_xticklabels([k for k, _ in cfgs], fontsize=8.0)
+    axes[0].set_ylim(60, 100)
+    axes[0].grid(axis="y", linestyle="--", alpha=0.35)
+    axes[0].legend(frameon=False, fontsize=8.8)
+    for bars in (b1, b2):
+        for bar in bars:
+            h = bar.get_height()
+            axes[0].text(bar.get_x() + bar.get_width() / 2, h + 0.6, f"{h:.1f}", ha="center", va="bottom", fontsize=7.6)
+
+    # Right: Expanded FPER (Full_Expanded_All & SameFamily, n=98/100 queries, with 95% Wilson CI)
+    cats = ["Dense 全集\n(n=98)", "Dense 同族\n(n=56)", "SkillSight 全集\n(n=100)", "SkillSight 同族\n(n=57)"]
+    specs = [
+        ("Dense", "Full_Expanded_All"),
+        ("Dense", "Full_Expanded_SameFamily"),
+        ("SkillSight", "Full_Expanded_All"),
+        ("SkillSight", "Full_Expanded_SameFamily"),
+    ]
+
+    def get_fper(ret, sc, cfg):
+        r = f_df[(f_df["retriever"] == ret) & (f_df["scope"] == sc) & (f_df["config"] == cfg)].iloc[0]
+        v = float(r["q_FPER"]) * 100
+        lo = v - float(r["q_ci_lo"]) * 100
+        hi = float(r["q_ci_hi"]) * 100 - v
+        return v, lo, hi
+
+    xr = np.arange(len(cats))
+    w2 = 0.25
+    for offset, cfg_name, lbl, col in [
+        (-w2, "0_base", "Base", PALETTE["slate"]),
+        (0.0, "1_family_oof", "+领域先验", PALETTE["amber"]),
+        (w2, "3_fam+func_v3", "+领域+功能(func_v3)", PALETTE["coral"]),
+    ]:
+        vals, lo_e, hi_e = zip(*[get_fper(r, s, cfg_name) for r, s in specs])
+        bars = axes[1].bar(xr + offset, vals, w2, yerr=[lo_e, hi_e], capsize=2.5,
+                           error_kw={"elinewidth": 0.9, "alpha": 0.75}, label=lbl, color=col)
+        for bar, v, hi in zip(bars, vals, hi_e):
+            axes[1].text(bar.get_x() + bar.get_width() / 2, v + hi + 1.2, f"{v:.1f}%", ha="center", va="bottom", fontsize=7.3)
+
+    axes[1].set_title("(b) 扩充人工核验集 Query 级 FPER（含 95% Wilson CI，越低越好）", fontsize=10.2, pad=10)
+    axes[1].set_ylabel("Query FPER (%)", fontsize=10)
+    axes[1].set_xticks(xr)
+    axes[1].set_xticklabels(cats, fontsize=8.3)
+    axes[1].set_ylim(0, 92)
+    axes[1].grid(axis="y", linestyle="--", alpha=0.35)
+    axes[1].legend(frameon=False, fontsize=8.5, loc="upper right")
+
+    fig.tight_layout()
+    save_fig(fig, "fig2_rerank_ablation_and_fper")
+
+
+def fig3_bigcode_granularity_evolution() -> None:
+    pred_df = pd.read_csv(AUD / "bc_pred_api_all_rerank.csv")
+    ora_df = pd.read_csv(AUD / "ast_api_oracle_rerank.csv")
+
+    grans = ["模块级匹配\n(旧负结果)", "推理期 LLM 函数级\n(glm-5.3-flash)", "AST 答案代码\n(Oracle 上界)"]
+    gold_vals = [0.501, 0.539, 0.560]
+    fm_vals = [0.318, 0.273, 0.260]
+    gaps = [g - f for g, f in zip(gold_vals, fm_vals)]
+
+    d_fam_r5 = float(pred_df[(pred_df["retriever"] == "Dense") & (pred_df["variant"] == "1_family_oof")]["R@5"].iloc[0])
+    d_pred_r5 = float(pred_df[(pred_df["retriever"] == "Dense") & (pred_df["variant"] == "6_fam+pred_text(w=0.5)")]["R@5"].iloc[0])
+    d_ora_r5 = float(ora_df[(ora_df["retriever"] == "Dense") & (ora_df["variant"] == "8_fam+ast_idf(w=1.0)")]["R@5"].iloc[0])
+
+    s_fam_r10 = float(pred_df[(pred_df["retriever"] == "SkillSight") & (pred_df["variant"] == "1_family_oof")]["R@10"].iloc[0])
+    s_pred_r10 = float(pred_df[(pred_df["retriever"] == "SkillSight") & (pred_df["variant"] == "6_fam+pred_text(w=0.5)")]["R@10"].iloc[0])
+    s_ora_r10 = float(ora_df[(ora_df["retriever"] == "SkillSight") & (ora_df["variant"] == "4_fam+ast_cov(w=0.5)")]["R@10"].iloc[0])
+
+    fig, axes = plt.subplots(1, 2, figsize=(10.8, 4.2))
+    x = np.arange(len(grans))
+    w = 0.34
+
+    axes[0].bar(x - w / 2, gold_vals, w, label="Gold 覆盖均值", color=PALETTE["teal"])
+    axes[0].bar(x + w / 2, fm_vals, w, label="FM 覆盖均值", color=PALETTE["coral"])
+    axes[0].set_title("(a) BigCodeBench API 粒度演化：Gold vs FM 分离度", fontsize=11, pad=10)
+    axes[0].set_ylabel("API 覆盖度均值", fontsize=10)
+    axes[0].set_xticks(x)
+    axes[0].set_xticklabels(grans, fontsize=9)
+    axes[0].set_ylim(0, 0.72)
+    axes[0].grid(axis="y", linestyle="--", alpha=0.35)
+    axes[0].legend(frameon=False, fontsize=9)
+    for i, g in enumerate(gaps):
+        axes[0].text(x[i], max(gold_vals[i], fm_vals[i]) + 0.04, f"Δ=+{g:.3f}", ha="center", fontsize=8.8, fontweight="bold", color=PALETTE["navy"])
+
+    labels_b = ["可执行性过滤\n(被族先验覆盖)", "推理期函数级 API\n(无泄漏)", "AST 答案上界\n(Oracle)"]
+    xb = np.arange(len(labels_b))
+    dense_deltas = [0.0, (d_pred_r5 - d_fam_r5) * 100, (d_ora_r5 - d_fam_r5) * 100]
+    ss_deltas = [0.0, (s_pred_r10 - s_fam_r10) * 100, (s_ora_r10 - s_fam_r10) * 100]
+
+    c1 = axes[1].bar(xb - w / 2, dense_deltas, w, label="Dense ΔR@5 (vs fam)", color=PALETTE["navy"])
+    c2 = axes[1].bar(xb + w / 2, ss_deltas, w, label="SkillSight ΔR@10 (vs fam)", color=PALETTE["purple"])
+    axes[1].set_title("(b) 叠加族先验之后的净增益（BigCodeBench 1,140）", fontsize=11, pad=10)
+    axes[1].set_ylabel("相对 family_oof 的增量 (pp)", fontsize=10)
+    axes[1].set_xticks(xb)
+    axes[1].set_xticklabels(labels_b, fontsize=9)
+    axes[1].set_ylim(0, 5.2)
+    axes[1].grid(axis="y", linestyle="--", alpha=0.35)
+    axes[1].legend(frameon=False, fontsize=9)
+    for bars in (c1, c2):
+        for bar in bars:
+            h = bar.get_height()
+            axes[1].text(bar.get_x() + bar.get_width() / 2, h + 0.12, f"+{h:.2f}pp", ha="center", va="bottom", fontsize=8.5)
+
+    fig.tight_layout()
+    save_fig(fig, "fig3_bigcode_granularity_evolution")
+
+
+def fig4_toolret_external_boundary() -> None:
+    s1_t = pd.read_csv(EXT / "external_toolret_stage1.csv")
+    s1_q = pd.read_csv(EXT / "p01_toolret_qwen3_query_clf_stage1.csv")
+    s2_q = pd.read_csv(EXT / "external_toolret_qwen3_stage2_slot.csv")
+
+    regimes = ["Regime A: 干净池\n(0% web, 3,794 工具)", "Regime B: Web 污染池\n(90.8% web, 41,086 工具)"]
+    r_keys = ["RegimeA_CleanCode", "RegimeB_WebPolluted"]
+
+    q_base = [float(s1_q[(s1_q["regime"] == k) & (s1_q["variant"] == "0_qwen3_base")]["R@10"].iloc[0]) * 100 for k in r_keys]
+    q_soft = [float(s1_q[(s1_q["regime"] == k) & (s1_q["variant"] == "1b_fam_pred_soft (P(f|q)*I[f(s)])")]["R@10"].iloc[0]) * 100 for k in r_keys]
+    q_given = [float(s1_q[(s1_q["regime"] == k) & (s1_q["variant"] == "1c_fam_given_tq (true t_q, OOF s)")]["R@10"].iloc[0]) * 100 for k in r_keys]
+
+    q_st1_soft_d = [q_soft[i] - q_base[i] for i in range(2)]
+    q_st1_given_d = [q_given[i] - q_base[i] for i in range(2)]
+    q_st2_r5_d = [
+        (float(s2_q[(s2_q["regime"] == k) & (s2_q["layer"] == "3_fam+slot(w=1.0)")]["R@5"].iloc[0])
+         - float(s2_q[(s2_q["regime"] == k) & (s2_q["layer"] == "1_family_oof")]["R@5"].iloc[0])) * 100
+        for k in r_keys
+    ]
+
+    fig, axes = plt.subplots(1, 2, figsize=(11.0, 4.3))
+    x = np.arange(len(regimes))
+    w = 0.26
+
+    axes[0].bar(x - w, q_base, w, label="Base (Qwen3-0.6B)", color=PALETTE["slate"])
+    axes[0].bar(x, q_soft, w, label="+双向盲先验 (OOF q&s)", color=PALETTE["teal"])
+    axes[0].bar(x + w, q_given, w, label="+已知任务先验 (true t_q)", color=PALETTE["navy"])
+    axes[0].set_title("(a) ToolRet 全量 1,252：同款 Qwen3-0.6B Stage 1 对比", fontsize=10.5, pad=10)
+    axes[0].set_ylabel("Macro R@10 (%)", fontsize=10)
+    axes[0].set_xticks(x)
+    axes[0].set_xticklabels(regimes, fontsize=9)
+    axes[0].set_ylim(50, 78)
+    axes[0].grid(axis="y", linestyle="--", alpha=0.35)
+    axes[0].legend(frameon=False, fontsize=8.5)
+    for i in range(2):
+        axes[0].text(x[i] - w, q_base[i] + 0.6, f"{q_base[i]:.1f}", ha="center", fontsize=8.2)
+        axes[0].text(x[i], q_soft[i] + 0.6, f"{q_soft[i]:.1f}\n(+{q_st1_soft_d[i]:.1f})", ha="center", fontsize=8.0, color=PALETTE["teal"], fontweight="bold")
+        axes[0].text(x[i] + w, q_given[i] + 0.6, f"{q_given[i]:.1f}\n(+{q_st1_given_d[i]:.1f})", ha="center", fontsize=8.0, color=PALETTE["navy"], fontweight="bold")
+
+    axes[1].bar(x - w, q_st1_soft_d, w, label="Qwen3 Stage 1 (盲预测 OOF q&s) ΔR@10", color=PALETTE["teal"])
+    axes[1].bar(x, q_st1_given_d, w, label="Qwen3 Stage 1 (已知 t_q) ΔR@10", color=PALETTE["navy"])
+    axes[1].bar(x + w, q_st2_r5_d, w, label="Qwen3 Stage 2 槽重排 ΔR@5", color=PALETTE["coral"])
+    axes[1].set_title("(b) 生态迁移规律：污染放大 Stage 1，干净池凸显 Stage 2", fontsize=10.5, pad=10)
+    axes[1].set_ylabel("净增量 (pp)", fontsize=10)
+    axes[1].set_xticks(x)
+    axes[1].set_xticklabels(regimes, fontsize=9)
+    axes[1].set_ylim(0, 14)
+    axes[1].grid(axis="y", linestyle="--", alpha=0.35)
+    axes[1].legend(frameon=False, fontsize=8.2)
+    for i in range(2):
+        axes[1].text(x[i] - w, q_st1_soft_d[i] + 0.25, f"+{q_st1_soft_d[i]:.1f}", ha="center", fontsize=8.2)
+        axes[1].text(x[i], q_st1_given_d[i] + 0.25, f"+{q_st1_given_d[i]:.1f}", ha="center", fontsize=8.2)
+        axes[1].text(x[i] + w, q_st2_r5_d[i] + 0.25, f"+{q_st2_r5_d[i]:.1f}", ha="center", fontsize=8.2)
+
+    fig.tight_layout()
+    save_fig(fig, "fig4_toolret_external_boundary")
+
+
+def fig5_pareto_and_sensitivity() -> None:
+    eff_df = pd.read_csv(AUD / "p14_unified_efficiency_table.csv")
+    h6_df = pd.read_csv(AUD / "p05_hyde_query2doc_eval.csv")
+    val_s = pd.read_csv(AUD / "p02_sensitivity_grid_val200.csv")
+
+    fig, axes = plt.subplots(1, 2, figsize=(12.2, 4.5))
+
+    # Panel A: True Online Latency (log-ms, incl. API round-trip!) vs Holdout-600 SkillSight R@1 & R@10
+    ss_h = h6_df[h6_df["retriever"] == "SkillSight"].set_index("method")
+    pts = [
+        ("Stage 1 OOF\n(0.8ms, 0 LLM)", 0.8, ss_h.loc["1_fam_pred_soft", "R@1"] * 100, PALETTE["slate"], "o", (10, -4)),
+        ("Distilled CE base\n(79ms, 0 LLM)", 79.4, ss_h.loc["4a_Ours_CE_bge_base_distill", "R@1"] * 100, PALETTE["teal"], "s", (-40, -28)),
+        ("Distilled CE v2-m3\n(293ms, 0 LLM)", 292.6, ss_h.loc["4b_Ours_CE_v2_m3_distill", "R@1"] * 100, PALETTE["blue"], "D", (-82, 12)),
+        ("HyDE Dense\n(7.5s, 1 LLM+GPU)", 7518.2, ss_h.loc["2a_HyDE_Dense (Qwen3 re-encode)", "R@1"] * 100, PALETTE["coral"], "X", (-46, 12)),
+        ("Query2doc Dense\n(7.5s, 1 LLM+GPU)", 7531.3, ss_h.loc["2b_Query2doc_Dense (Qwen3 re-encode)", "R@1"] * 100, PALETTE["amber"], "v", (-55, -28)),
+        ("Ours O(1) func_v3\n(3.3s, 1 LLM, CPU)", 3342.4, ss_h.loc["3b_Ours_func_v3 (full)", "R@1"] * 100, PALETTE["navy"], "^", (-108, -10)),
+        ("Ours Hybrid\n(3.3s, parallel)", 3342.4, ss_h.loc["5_Ours_Hybrid (func_v3+CE)", "R@1"] * 100, PALETTE["purple"], "*", (-45, 10)),
+    ]
+
+    for lbl, x_ms, y_r1, col, mk, (dx, dy) in pts:
+        sz = 140 if mk == "*" else 85
+        axes[0].scatter([x_ms], [y_r1], s=sz, c=col, marker=mk, zorder=5, edgecolors="white", linewidths=0.7)
+        axes[0].annotate(lbl, (x_ms, y_r1), xytext=(dx, dy), textcoords="offset points", fontsize=7.6, fontweight="bold" if "Ours" in lbl or "Distilled" in lbl else "normal", color=col)
+
+    # Pareto frontier line: Stage 1 -> CE base -> CE v2-m3 -> Ours func_v3 -> Hybrid
+    pf_x = [0.8, 79.4, 292.6, 3342.4]
+    pf_y = [
+        ss_h.loc["1_fam_pred_soft", "R@1"] * 100,
+        ss_h.loc["4a_Ours_CE_bge_base_distill", "R@1"] * 100,
+        ss_h.loc["4b_Ours_CE_v2_m3_distill", "R@1"] * 100,
+        ss_h.loc["5_Ours_Hybrid (func_v3+CE)", "R@1"] * 100,
+    ]
+    axes[0].plot(pf_x, pf_y, linestyle="--", color=PALETTE["teal"], alpha=0.65, linewidth=1.4, label="本文帕累托前沿")
+    axes[0].set_xscale("log")
+    axes[0].set_xlim(0.4, 32000)
+    axes[0].set_ylim(53.0, 63.2)
+    axes[0].set_xlabel("在线总延迟（ms，对数刻度，含 LLM API 往返 + 本地计算）", fontsize=9.2)
+    axes[0].set_ylabel("Holdout-600 SkillSight Macro R@1 (%)", fontsize=9.5)
+    axes[0].set_title("(a) 统一在线延迟—精度帕累托前沿（含 HyDE/Query2doc 对照）", fontsize=10.2, pad=10)
+    axes[0].grid(True, which="both", linestyle="--", alpha=0.3)
+    axes[0].legend(frameon=False, fontsize=8.5, loc="lower right")
+
+    # Panel B: Zero-test-peeking Val-200 7x7 Sensitivity Heatmap (SkillSight, fam_pred_soft)
+    ss_v = val_s[val_s["retriever"] == "SkillSight"]
+    piv = ss_v.pivot(index="w_fam", columns="w_func", values="val_R@10") * 100
+    im = axes[1].imshow(piv.values, cmap="YlGnBu", aspect="auto", vmin=70.0, vmax=86.5)
+    axes[1].set_title("(b) Val-200 零测试集泄漏超参灵敏度热力图（SkillSight R@10）", fontsize=10.2, pad=10)
+    axes[1].set_xticks(np.arange(len(piv.columns)))
+    axes[1].set_xticklabels([f"{c:.2f}" for c in piv.columns], fontsize=8.3)
+    axes[1].set_yticks(np.arange(len(piv.index)))
+    axes[1].set_yticklabels([f"{r:.2f}" for r in piv.index], fontsize=8.3)
+    axes[1].set_xlabel("功能感知权重 w_func", fontsize=9.5)
+    axes[1].set_ylabel("领域先验权重 w_fam", fontsize=9.5)
+    for i in range(piv.shape[0]):
+        for j in range(piv.shape[1]):
+            v = piv.values[i, j]
+            tc = "white" if v > 80.5 else "black"
+            axes[1].text(j, i, f"{v:.1f}", ha="center", va="center", color=tc, fontsize=7.8)
+    cbar = fig.colorbar(im, ax=axes[1], fraction=0.046, pad=0.04)
+    cbar.set_label("Val-200 Macro R@10 (%)", fontsize=9)
+
+    fig.tight_layout()
+    save_fig(fig, "fig5_pareto_and_sensitivity")
+
+
+def fig6_e2e_agent_intervention() -> None:
+    df = pd.read_csv(AUD / "p11_e2e_expanded_summary.csv").set_index("condition")
+
+    cond_order = [
+        ("Zero\nSkill", "Zero_Skill", PALETTE["slate"]),
+        ("Dense\nBase(K=3)", "Dense_Base", PALETTE["amber"]),
+        ("Dense\nRerank(K=3)", "Dense_Rerank", PALETTE["navy"]),
+        ("Dense\nTop-1", "Dense_Rerank_Top1", PALETTE["blue"]),
+        ("SS\nBase(3)", "SkillSight_Base", "#8ECAE6"),
+        ("SS\nRerank(3)", "SkillSight_Rerank", PALETTE["coral"]),
+        ("SS\nAdaptK", "SkillSight_Rerank_AdaptK", PALETTE["teal"]),
+        ("Oracle\nGold", "Oracle_Gold", PALETTE["purple"]),
+    ]
+
+    fig, axes = plt.subplots(1, 2, figsize=(12.2, 4.4))
+    x = np.arange(len(cond_order))
+    vals = [float(df.loc[k, "Agent_Acc"]) * 100 for _, k, _ in cond_order]
+    cols = [c for _, _, c in cond_order]
+    bars = axes[0].bar(x, vals, width=0.6, color=cols)
+    axes[0].axhline(vals[0], color=PALETTE["slate"], linestyle=":", linewidth=1.1, alpha=0.7)
+    axes[0].axhline(vals[-1], color=PALETTE["purple"], linestyle="--", linewidth=1.1, alpha=0.6)
+    axes[0].set_title("(a) 端到端下游智能体准确率（Unseen-200，McNemar 配对检验）", fontsize=10.2, pad=10)
+    axes[0].set_ylabel("Agent 客观判分准确率 (%)", fontsize=9.8)
+    axes[0].set_xticks(x)
+    axes[0].set_xticklabels([l for l, _, _ in cond_order], fontsize=7.8)
+    axes[0].set_ylim(55, 79)
+    axes[0].grid(axis="y", linestyle="--", alpha=0.35)
+    for bar, (_, k, _) in zip(bars, cond_order):
+        v = bar.get_height()
+        sig = str(df.loc[k, "mcnemar_sig_vs_Zero"]) if pd.notna(df.loc[k, "mcnemar_sig_vs_Zero"]) else ""
+        sig_t = f"\n({sig})" if sig and sig != "ns" else ""
+        axes[0].text(bar.get_x() + bar.get_width() / 2, v + 0.5, f"{v:.1f}%{sig_t}", ha="center", va="bottom", fontsize=7.6, fontweight="bold")
+
+    # Panel B: Per-task breakdown showing Near-Miss FM Distraction Fix (Top-3 vs Top-1 vs AdaptK vs Oracle)
+    tasks = ["medcalcbench", "logicbench", "theoremqa", "champ"]
+    t_lbls = ["MedCalcBench\n(近邻FM干扰)", "LogicBench\n(逻辑规则)", "TheoremQA\n(定理推导)", "CHAMP\n(竞赛数学)"]
+    xt = np.arange(len(tasks))
+    w = 0.2
+    for off, key, lbl, col in [
+        (-1.5 * w, "Zero_Skill", "Zero Skill", PALETTE["slate"]),
+        (-0.5 * w, "SkillSight_Rerank", "SS Rerank (K=3)", PALETTE["coral"]),
+        (0.5 * w, "SkillSight_Rerank_AdaptK", "SS AdaptK (1.87)", PALETTE["teal"]),
+        (1.5 * w, "Oracle_Gold", "Oracle Gold", PALETTE["purple"]),
+    ]:
+        tv = [float(df.loc[key, f"Acc_{t}"]) * 100 for t in tasks]
+        bs = axes[1].bar(xt + off, tv, w, label=lbl, color=col)
+        for b in bs:
+            axes[1].text(b.get_x() + b.get_width() / 2, b.get_height() + 0.8, f"{b.get_height():.0f}", ha="center", va="bottom", fontsize=7.2)
+
+    axes[1].set_title("(b) 分任务拆解：自适应截断消除 MedCalcBench 近邻 FM 干扰", fontsize=10.2, pad=10)
+    axes[1].set_ylabel("分任务准确率 (%)", fontsize=9.8)
+    axes[1].set_xticks(xt)
+    axes[1].set_xticklabels(t_lbls, fontsize=8.3)
+    axes[1].set_ylim(20, 102)
+    axes[1].grid(axis="y", linestyle="--", alpha=0.35)
+    axes[1].legend(frameon=False, fontsize=8.2, loc="upper right")
+
+    fig.tight_layout()
+    save_fig(fig, "fig6_e2e_agent_intervention")
+
+
+def main() -> None:
+    print("Generating 6 publication-ready review-hardened thesis figures...")
+    fig1_failure_stage_decomposition()
+    fig2_rerank_ablation_and_fper()
+    fig3_bigcode_granularity_evolution()
+    fig4_toolret_external_boundary()
+    fig5_pareto_and_sensitivity()
+    fig6_e2e_agent_intervention()
+    print(f"All 6 figures saved to: {FIG_DIR}")
+
+
+if __name__ == "__main__":
+    main()

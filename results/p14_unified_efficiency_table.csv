@@ -1,0 +1,9 @@
+﻿method,llm_calls,api_lat_ms,local_lat_ms,total_online_ms,tokens_per_q,est_api_usd_per_1k,hardware,ss_unseen_R10,ss_unseen_R1
+1_Stage1 OOF Domain Prior (`fam_pred_soft`),0,0.0,0.8,0.8,0,0.0,CPU only,0.9193632608526224,0.6056308939287662
+2_O(K=15) Pairwise LLM Slot (sequential / 15-way parallel),15,33138.9,1.0,33138.9,9091,0.996,API (15x) + CPU,,
+3a_HyDE Dense (1 LLM + Qwen3-0.6B GPU re-encode),1,7494.4,23.8,7518.2,587,0.136,API (1x) + 1x V100,,
+3b_Query2doc Dense (1 LLM + Qwen3-0.6B GPU re-encode),1,7494.4,36.9,7531.3,587,0.136,API (1x) + 1x V100,,
+"3c_Ours O(1) Structured Profile (`func_v3`, NO re-encode)",1,3336.4,6.0,3342.4,325,0.065,API (1x) + CPU,0.932776089159068,0.6438975917699321
+"4a_Ours Distilled CE `bge-reranker-base` (278M, 0 LLM)",0,0.0,79.4,79.4,0,0.0,1x V100 (FP16),0.9361039669550308,0.6189852700490999
+"4b_Ours Distilled CE `bge-reranker-v2-m3` (568M, 0 LLM)",0,0.0,292.6,292.6,0,0.0,1x V100 (FP16),0.9356597303405814,0.6292144026186579
+"5_Ours Hybrid (`func_v3` + Distilled CE-base, parallel)",1,3336.4,85.4,3342.4,325,0.065,API (1x) + 1x V100,0.9390499571350636,0.6459901800327332
