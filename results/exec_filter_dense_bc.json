@@ -1,0 +1,29 @@
+{
+  "config": {
+    "repo_root": "/root/skillret/repo/third_party/SR-Agents-main",
+    "topk_npz": "/root/skillret/runs/pilot/dense_top100.npz",
+    "tasks": "bigcodebench",
+    "lam": 0.05,
+    "top_k": 10,
+    "n_rows": 1140,
+    "lambda_policy": "penalise exec_score==0 only on the gated tasks"
+  },
+  "per_task": {
+    "bigcodebench": {
+      "n": 1140,
+      "base": 0.5586111111111112,
+      "adjusted": 0.610248538011696,
+      "delta": 0.051637426900584815
+    }
+  },
+  "overall": {
+    "n": 1140,
+    "base": 0.5586111111111112,
+    "adjusted": 0.610248538011696,
+    "delta": 0.051637426900584815
+  },
+  "exec_zero_share": {
+    "corpus": 0.5871601553575508,
+    "topk_rows": 0.4762368421052632
+  }
+}
