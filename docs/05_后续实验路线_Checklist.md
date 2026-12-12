@@ -1,10 +1,10 @@
 # 后续实验路线与执行 Checklist（2026.12 – 2027.05）
 
 > **制定日期**：2026-12-11
-> **最后更新**：2026-12-11（阶段 1–4 + P0–P4 全部完成并三端备份）
-> **依据文档**：`交接文档_20261207.md`（2026-12-11 更新版）
-> **毕设题目**：基于功能感知重排的智能体技能检索研究（导师已定稿）
-> **核心主线**：分析缺陷（已完成） → 设计多信号重排方法（推进中） → 验证评估与边界分析（推进中）
+> **最后更新**：2026-12-12（阶段 1–4 + P0–P7 + 实验收紧前瞻复现全部完成并三端备份）
+> **依据文档**：`交接文档_20261207.md`（2026-12-12 更新版）、`docs/08_最终统一口径表.md`（唯一准绳）
+> **毕设题目**：基于功能感知重排的智能体技能检索研究（导师已定稿，智能化软件工程专业）
+> **核心主线**：分析缺陷（已完成） → 设计多信号重排方法（已完成） → 验证评估与边界分析（已完成）
 
 ---
 
@@ -147,15 +147,15 @@
 
 ## 附录：全程红线与工程纪律 Checklist
 
-### 三不做原则
-- [ ] **不重训全库稠密检索器**（算力受限，且实证瓶颈指向结构与功能重排信号）
-- [ ] **不在 17 条样本上反复微调约束词规则覆盖率**（严防小样本过拟合）
-- [ ] **不用 LLM 充当第二标注者计算 human-human κ**（全文如实表述为 `LLM 预标 + 单人逐条核验 (author-verified)`；仅在未来考虑期刊/会议投稿时再补真人第二标注者 100 对）
+### 三不做原则（全程红线，已严格遵守）
+- **不重训全库稠密检索器**（算力受限，且实证瓶颈指向结构与功能重排信号）
+- **不在 17 条样本上反复微调约束词规则覆盖率**（严防小样本过拟合）
+- **不用 LLM 充当第二标注者计算 human-human κ**（全文如实表述为 `LLM 预标 + 单人逐条核验 (author-verified)`；仅在未来考虑期刊/会议投稿时再补真人第二标注者 100 对）
 
-### 环境、备份与安全纪律
-- [ ] **GPU 服务器规范**：共享 V100 严禁占用卡 2；编码统一走 `encoder_v100.py`（强制 FP16 + mem-efficient SDPA，关闭 GQA math 退回以防 8k OOM）
-- [ ] **LLM API 规范**：OpenCode Go 必须走 `/inference/go/openai/v1` 前缀（防 402 余额扣费）；避开 `glm-5.3` 纯推理模型，使用 `glm-5.3-flash` 或 `deepseek-v4.1-flash`（`max_tokens >= 4000`）
-- [ ] **三端备份与密钥隔离**：服务器 `/root/skillret` 存在定期清理风险，每次实验跑完立即同步结果至本地 `repo_staging/`、腾讯云 COS（`rclone`）及 GitHub；**严禁向 Git 仓库提交 `providers.json` 或含明文密钥的交接文档**
+### 环境、备份与安全纪律（长期有效）
+- **GPU 服务器规范**：共享 V100 严禁占用卡 2；编码统一走 `encoder_v100.py`（强制 FP16 + mem-efficient SDPA，关闭 GQA math 退回以防 8k OOM）
+- **LLM API 规范**：OpenCode Go 必须走 `/inference/go/openai/v1` 前缀（防 402 余额扣费）；避开 `glm-5.3` 纯推理模型，使用 `glm-5.3-flash` 或 `deepseek-v4.1-flash`（`max_tokens >= 4000`）
+- **三端备份与密钥隔离**：服务器 `/root/skillret` 存在定期清理风险，每次实验跑完立即同步结果至本地 `repo_staging/`、腾讯云 COS（`rclone`）及 GitHub；**严禁向 Git 仓库提交 `providers.json` 或含明文密钥的交接文档**
 
 ---
 
@@ -175,4 +175,16 @@
 - [x] **P1-3 + P1-4**：MedCalc 截断 AUROC 10,000 次 Bootstrap 95% CI（`0.3563 [0.2130, 0.5074] → 1.0000 [1.0000, 1.0000]`）与统一在线延迟/Token/费用/硬件表（`p14_unified_efficiency_table.py` / `p14_unified_efficiency_table.md`）
 - [x] **P1-2**：零 Gold 蒸馏 3 种子（42/100/2026）稳健性与同数据 Gold 有监督上界（V100 GPU 1，`v100_p12_multiseed_and_sup.py` / `p12_eval_multiseed_and_sup.py` / `p12_multiseed_and_sup_summary.md`）：Dense `R@1 0.5759±0.0011 / R@10 0.8137±0.0003`（恢复有监督 `0.8157` 增益的 **62.9%**）；SkillSight `R@1 0.6199±0.0008 / R@10 0.9367±0.0008`（恢复有监督 `0.9382` 增益的 **91.9%**，`fail@10 4.4%–4.5%` 优于有监督 `4.6%`）
 - [x] **P2 写作与图表修订**：升级 6 张高清论文插图（`fig1`–`fig6`，新增 `fig6_e2e_agent_intervention`）、全面重写 `毕业论文_全稿.md` 与 `数字核对_v2.md`，并同步至 `交接文档_20261207.md`、`repo_staging/`、GitHub 与腾讯云 COS
+
+---
+
+## 实验收紧与工程复现闭环（2026-12-12，按 `07_毕设评审与研究生方向建议.md` 落地）
+
+- [x] **P1-1d 前瞻性零重叠复现 `Unseen-200B` & 大样本汇总 `Pooled-400`**（`p11d_e2e_prospective_200b.py` / `p11d_e2e_prospective_summary.md`）：
+  - 彻底消除自适应 Top-K（`τ=0.25`）的事后设计嫌疑：在完全独立于 `Val-200`、`Train-1,123` 与 `Unseen-200A` 的 `Unseen-200B`（seed=2027，50/任务×4）上冻结 `τ=0.25` 并全程使用零元数据 `fam_pred_soft`；
+  - `Unseen-200B` 复现成功：`Zero_Skill 61.5%` → `SkillSight_Rerank(K=3) 71.5%` → **`SkillSight_Rerank_AdaptK 74.5% (+13.0pp, p=0.0001 ***)`**（`medcalcbench 74%→84%`），与 `Oracle_Gold 76.5%` 无显著差异（`p=0.4240 ns`）；
+  - `Pooled-400`（n=400，100/任务）统计检验力翻倍：**`SkillSight_Rerank_AdaptK` 达 `73.2% (+11.0pp, p<0.0001 ***)`**，**直接配对显著优于固定 Top-3（`+3.0pp, +17/-5, exact McNemar p=0.0169 *`）**，逼近 `Oracle_Gold 74.5%`（`p=0.4583 ns`）。
+- [x] **核心单元测试覆盖**（`tests/test_metrics_and_rerank.py`）：11 项确定性单元测试（`minmax_per_row`、`true_family_of`、`fam_pred_soft`、`rrf_fuse`、`extract_constraints`、`per_query_metrics`、`FPER margin`、`Adaptive Top-K`、`holm_bonferroni`、`mcnemar_acc`、`paired_bootstrap_p`），`11/11 OK`。
+- [x] **本地依赖清单与一键复现脚本**：新增 [requirements.txt](file:///c:/Users/22644/Desktop/NLP学习/实验推进/requirements.txt) 与 [scripts/reproduce_main_tables.py](file:///c:/Users/22644/Desktop/NLP学习/实验推进/scripts/reproduce_main_tables.py)，支持从缓存一键跑通单元测试与全部核心主表。
+- [x] **最终统一口径表与文档对齐**：新增 [docs/08_最终统一口径表.md](file:///c:/Users/22644/Desktop/NLP学习/实验推进/docs/08_最终统一口径表.md) 冻结唯一对外数字，并全面更新 `交接文档_20261207.md`（第 0、4、7、8、13 节）与 `07_毕设评审与研究生方向建议.md`。
 
