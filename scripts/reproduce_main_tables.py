@@ -43,18 +43,21 @@ def main() -> None:
     args = ap.parse_args()
 
     py = sys.executable
+    ext = ROOT / "outputs" / "external_toolret"
     steps: list[tuple[str, list[str]]] = [
-        ("Unit Tests (metrics, fusion, Holm, McNemar, AdaptK)", [py, "-m", "unittest", "discover", "-s", "tests", "-v"]),
+        ("Unit Tests (12 tests: metrics, fusion, Holm, McNemar, AdaptK, safe CE norm)", [py, "-m", "unittest", "discover", "-s", "tests", "-v"]),
         ("P0-3 Aligned Post-Family Residual FM", [py, str(AUD / "p03_fm_post_family_recompute.py")]),
         ("P0-4 Expanded 105-Query Hard-Negative FPER", [py, str(AUD / "p04_expanded_fper_eval.py")]),
-        ("P0-5 HyDE / Query2doc Controlled Comparison", [py, str(AUD / "p05_hyde_query2doc_eval.py")]),
+        ("P0-5 + C2 HyDE / Query2doc Controlled & Full-26k Comparison", [py, str(AUD / "p05_hyde_query2doc_eval.py")]),
         ("P1-2 3-Seed Distillation & Supervised Upper Bound", [py, str(AUD / "p12_eval_multiseed_and_sup.py")]),
         ("P1-4 Unified Online Efficiency Table", [py, str(AUD / "p14_unified_efficiency_table.py")]),
-        ("P1-1d Prospective Unseen-200B & Pooled-400 E2E (from cache)", [py, str(AUD / "p11d_e2e_prospective_200b.py")]),
+        ("P8-B3 ToolRet Unified Zero-Metadata & In-Domain Zero-Gold Distillation", [py, str(ext / "p8_eval_toolret_unified.py")]),
+        ("P8-B1 Complete 2x2x3 Factorial E2E (from cache)", [py, str(AUD / "p8_e2e_orthogonal_complete.py")]),
     ]
     if not args.skip_slow:
         steps.insert(1, ("P0-1 Metadata-Free OOF Query Task Classifier", [py, str(AUD / "query_task_classifier_p01.py")]))
-        steps.insert(2, ("P0-2 Unified Unseen-4,277 Master Table", [py, str(AUD / "p02_unified_unseen4277_master.py")]))
+        steps.insert(2, ("P8-B2 Inductive Classifier & Label-Efficiency Audit", [py, str(AUD / "p8_inductive_and_labeleff.py")]))
+        steps.insert(3, ("P0-2 + A1/A2 Unified Unseen-4,277 Master Table", [py, str(AUD / "p02_unified_unseen4277_master.py")]))
 
     t_all = time.time()
     for label, cmd in steps:

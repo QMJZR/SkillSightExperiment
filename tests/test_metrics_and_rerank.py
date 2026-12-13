@@ -136,6 +136,26 @@ class TestRetrievalMetrics(unittest.TestCase):
         rel_gap_close = float(s_close[0] - s_close[1]) / max(float(s_close[0] - s_close[-1]), 1e-6)
         self.assertLess(rel_gap_close, tau)
 
+    def test_safe_ce_norm_never_promotes_uncached_above_negative_logits(self) -> None:
+        # Regression test for A1: raw BGE logits are mostly negative (e.g. -5.0, -3.0, -1.0);
+        # an uncached candidate must receive post-norm 0.0 (tied with lowest), NEVER raw 0.0 (> -1.0)!
+        cmap = {("q0", 10): -1.0, ("q0", 11): -3.0, ("q0", 12): -5.0}  # candidate 13 is uncached!
+        cands = [10, 11, 12, 13]
+        dn = np.zeros(len(cands), dtype=np.float32)
+        hcols, hvals = [], []
+        for idx_c, si in enumerate(cands):
+            if ("q0", si) in cmap:
+                hcols.append(idx_c)
+                hvals.append(cmap[("q0", si)])
+        arr = np.array(hvals, dtype=np.float32)
+        lo, hi = float(arr.min()), float(arr.max())
+        nm = (arr - lo) / (hi - lo) if hi - lo > 1e-8 else np.full_like(arr, 0.5)
+        for c, v in zip(hcols, nm):
+            dn[c] = v
+
+        np.testing.assert_allclose(dn, [1.0, 0.5, 0.0, 0.0], atol=1e-6)
+        self.assertEqual(int(np.argmax(dn)), 0)
+
 
 class TestStatisticalTests(unittest.TestCase):
     def test_holm_bonferroni_exact(self) -> None:

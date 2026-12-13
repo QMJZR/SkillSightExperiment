@@ -2,7 +2,8 @@ import math
 
 import pandas as pd
 
-P = r"C:\Users\22644\Desktop\skillret_标注任务_105对\标注表_105对.xlsx"
+from pathlib import Path
+P = str(Path(__file__).resolve().parents[2] / "标注" / "validation_uncandidate_105_labeled.xlsx")
 lab = pd.read_excel(P)
 lab["h_fm"] = lab["fm"].astype(str).str.strip().str.lower()
 lab["h_sem"] = pd.to_numeric(lab["human_sem"], errors="coerce")

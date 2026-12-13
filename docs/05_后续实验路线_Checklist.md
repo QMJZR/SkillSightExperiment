@@ -1,8 +1,8 @@
 # 后续实验路线与执行 Checklist（2026.12 – 2027.05）
 
 > **制定日期**：2026-12-11
-> **最后更新**：2026-12-12（阶段 1–4 + P0–P7 + 实验收紧前瞻复现全部完成并三端备份）
-> **依据文档**：`交接文档_20261207.md`（2026-12-12 更新版）、`docs/08_最终统一口径表.md`（唯一准绳）
+> **最后更新**：2026-12-13（阶段 1–4 + P0–P7 + P8 二轮代码级审计满配封板全部完成）
+> **依据文档**：`交接文档_20261207.md`（2026-12-13 更新版）、`docs/08_最终统一口径表.md`（满配封板唯一准绳）、`docs/09_实验二轮深度审计与完善清单.md`
 > **毕设题目**：基于功能感知重排的智能体技能检索研究（导师已定稿，智能化软件工程专业）
 > **核心主线**：分析缺陷（已完成） → 设计多信号重排方法（已完成） → 验证评估与边界分析（已完成）
 
@@ -187,4 +187,14 @@
 - [x] **核心单元测试覆盖**（`tests/test_metrics_and_rerank.py`）：11 项确定性单元测试（`minmax_per_row`、`true_family_of`、`fam_pred_soft`、`rrf_fuse`、`extract_constraints`、`per_query_metrics`、`FPER margin`、`Adaptive Top-K`、`holm_bonferroni`、`mcnemar_acc`、`paired_bootstrap_p`），`11/11 OK`。
 - [x] **本地依赖清单与一键复现脚本**：新增 [requirements.txt](file:///c:/Users/22644/Desktop/NLP学习/实验推进/requirements.txt) 与 [scripts/reproduce_main_tables.py](file:///c:/Users/22644/Desktop/NLP学习/实验推进/scripts/reproduce_main_tables.py)，支持从缓存一键跑通单元测试与全部核心主表。
 - [x] **最终统一口径表与文档对齐**：新增 [docs/08_最终统一口径表.md](file:///c:/Users/22644/Desktop/NLP学习/实验推进/docs/08_最终统一口径表.md) 冻结唯一对外数字，并全面更新 `交接文档_20261207.md`（第 0、4、7、8、13 节）与 `07_毕设评审与研究生方向建议.md`。
+
+---
+
+## 二轮代码级审计满配封板（P8 · 2026-12-13，按 `09_实验二轮深度审计与完善清单.md` 第二档落地）
+
+- [x] **A1（V100 100.00% 真实 CE 覆盖 + 安全归一化）**：V100 补算 5,043 对缺失 SRA Top-20 候选（`p8_sra_missing_ce_scores.npz`），消除 `0.0` 伪高分缺陷；SkillSight `CE_base_distill` 达 **`0.9367 (+1.74pp ***)`**、`Hybrid` 达 **`0.9395 (+2.01pp ***)`**，3 种子均值 `0.9373 ± 0.0006`（有监督上界 `0.9407`）。
+- [x] **A2 + A3（测试期 100% 零元数据门控 + 外部文件归仓）**：`func_v2/v3/Hybrid` 改用预测任务 `t_hat(q)==bigcodebench` 门控（`FP=0, FN=0`）；外部桌面 `标注表_105对.xlsx` 归入 `标注/validation_uncandidate_105_labeled.xlsx` 并建立 `paths_cfg.py`。
+- [x] **B1（`5,600/5,600` 零缺失 2×2×3 正交端到端干预 + `τ` 敏感性曲线）**：`Pooled-400` 14 条件 `100.00%` 完成，`Dense_Rerank_Top1 73.2%`（vs `Base_Top1 71.5%`）、`SkillSight_Rerank_AdaptK 73.8%`（vs `Base_AdaptK 73.0%` / vs `Rerank K=3 70.2%`, `+3.5pp, p=0.0013 **`，逼近 `Oracle_Gold 75.5%`），且在 `τ ∈ [0.10, 0.40]` 7 个阈值点上 7/7 全线优于 `Base_AdaptK`。
+- [x] **B2（严格归纳式 `Train-1,123` 分类器 + 70 技能冷启动曲线 + `Strict-Unseen-4,217`）**：归纳式 Query 分类 Acc **`98.67%`**（SkillSight `0.9203`）；每类 10 个种子标签（共 **70 个 [`0.27%`]**）即恢复 **84.5%** 领域先验增益；剔除 60 条 `Pilot-100` 后全线再高 `+0.04~+0.30pp`。
+- [x] **B3 + C2（ToolRet 100% 零元数据统一评测 + V100 同域零 Gold 蒸馏 + 全库 26k HyDE 对照）**：ToolRet `Unseen-627` 同域零 Gold 蒸馏干净池 R@5 达 **`0.6156 (+3.83pp **)`**、MRR **`0.4671 (+1.53pp *)`**，全面超越零样本 BGE 与跨基准直接迁移；`p05` 新增 26,262 全库一阶段 HyDE/Query2doc 召回对照；单元测试扩充至 **12/12 OK**。
 

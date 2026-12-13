@@ -24,7 +24,7 @@ import pandas as pd
 BASE = Path(r"C:\Users\22644\Desktop\NLP学习\实验推进")
 AUD = BASE / "outputs" / "audit_20261123"
 LBL = BASE / "标注"
-LAB105 = Path(r"C:\Users\22644\Desktop\skillret_标注任务_105对\标注表_105对.xlsx")
+LAB105 = BASE / "标注" / "validation_uncandidate_105_labeled.xlsx"
 
 TASKS = ["theoremqa", "logicbench", "toolqa", "medcalcbench", "champ", "bigcodebench"]
 

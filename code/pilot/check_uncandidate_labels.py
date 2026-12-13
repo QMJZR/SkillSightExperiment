@@ -3,7 +3,8 @@ import os
 import pandas as pd
 
 L = r"C:\Users\22644\Desktop\NLP学习\实验推进\标注"
-P = r"C:\Users\22644\Desktop\skillret_标注任务_105对\标注表_105对.xlsx"
+from pathlib import Path
+P = str(Path(__file__).resolve().parents[2] / "标注" / "validation_uncandidate_105_labeled.xlsx")
 
 lab = pd.read_excel(P)
 lab["pair_id"] = lab["pair_id"].astype(str).str.strip()
