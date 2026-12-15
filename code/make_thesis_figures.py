@@ -237,78 +237,80 @@ def fig3_bigcode_granularity_evolution() -> None:
 
 
 def fig4_toolret_external_boundary() -> None:
-    s1_t = pd.read_csv(EXT / "external_toolret_stage1.csv")
-    s1_q = pd.read_csv(EXT / "p01_toolret_qwen3_query_clf_stage1.csv")
-    s2_q = pd.read_csv(EXT / "external_toolret_qwen3_stage2_slot.csv")
+    u_df = pd.read_csv(EXT / "p8_toolret_unified_zerometa.csv")
 
     regimes = ["Regime A: 干净池\n(0% web, 3,794 工具)", "Regime B: Web 污染池\n(90.8% web, 41,086 工具)"]
     r_keys = ["RegimeA_CleanCode", "RegimeB_WebPolluted"]
 
-    q_base = [float(s1_q[(s1_q["regime"] == k) & (s1_q["variant"] == "0_qwen3_base")]["R@10"].iloc[0]) * 100 for k in r_keys]
-    q_soft = [float(s1_q[(s1_q["regime"] == k) & (s1_q["variant"] == "1b_fam_pred_soft (P(f|q)*I[f(s)])")]["R@10"].iloc[0]) * 100 for k in r_keys]
-    q_given = [float(s1_q[(s1_q["regime"] == k) & (s1_q["variant"] == "1c_fam_given_tq (true t_q, OOF s)")]["R@10"].iloc[0]) * 100 for k in r_keys]
+    def pick(split: str, reg: str, cfg: str, col: str) -> float:
+        return float(u_df[(u_df["split"] == split) & (u_df["regime"] == reg) & (u_df["config"] == cfg)][col].iloc[0]) * 100
 
-    q_st1_soft_d = [q_soft[i] - q_base[i] for i in range(2)]
-    q_st1_given_d = [q_given[i] - q_base[i] for i in range(2)]
-    q_st2_r5_d = [
-        (float(s2_q[(s2_q["regime"] == k) & (s2_q["layer"] == "3_fam+slot(w=1.0)")]["R@5"].iloc[0])
-         - float(s2_q[(s2_q["regime"] == k) & (s2_q["layer"] == "1_family_oof")]["R@5"].iloc[0])) * 100
-        for k in r_keys
-    ]
+    q_base = [pick("Full_1252", k, "0_qwen3_dense", "R@10") for k in r_keys]
+    q_soft = [pick("Full_1252", k, "1_fam_pred_soft (0 metadata)", "R@10") for k in r_keys]
+    q_sra = [pick("Full_1252", k, "4_fam_soft + sra_distilled_transfer (w=0.5)", "R@10") for k in r_keys]
 
-    fig, axes = plt.subplots(1, 2, figsize=(11.0, 4.3))
+    fig, axes = plt.subplots(1, 2, figsize=(11.6, 4.4))
     x = np.arange(len(regimes))
-    w = 0.26
+    w = 0.25
 
     axes[0].bar(x - w, q_base, w, label="Base (Qwen3-0.6B)", color=PALETTE["slate"])
-    axes[0].bar(x, q_soft, w, label="+双向盲先验 (OOF q&s)", color=PALETTE["teal"])
-    axes[0].bar(x + w, q_given, w, label="+已知任务先验 (true t_q)", color=PALETTE["navy"])
-    axes[0].set_title("(a) ToolRet 全量 1,252：同款 Qwen3-0.6B Stage 1 对比", fontsize=10.5, pad=10)
+    axes[0].bar(x, q_soft, w, label="+双向盲先验 (fam_pred_soft)", color=PALETTE["teal"])
+    axes[0].bar(x + w, q_sra, w, label="+SRA 零样本 CE 迁移", color=PALETTE["navy"])
+    axes[0].set_title("(a) ToolRet 全量 1,252：100% 零元数据双池对照 (R@10)", fontsize=10.3, pad=10)
     axes[0].set_ylabel("Macro R@10 (%)", fontsize=10)
     axes[0].set_xticks(x)
     axes[0].set_xticklabels(regimes, fontsize=9)
-    axes[0].set_ylim(50, 78)
+    axes[0].set_ylim(50, 76)
     axes[0].grid(axis="y", linestyle="--", alpha=0.35)
-    axes[0].legend(frameon=False, fontsize=8.5)
+    axes[0].legend(frameon=False, fontsize=8.4)
     for i in range(2):
-        axes[0].text(x[i] - w, q_base[i] + 0.6, f"{q_base[i]:.1f}", ha="center", fontsize=8.2)
-        axes[0].text(x[i], q_soft[i] + 0.6, f"{q_soft[i]:.1f}\n(+{q_st1_soft_d[i]:.1f})", ha="center", fontsize=8.0, color=PALETTE["teal"], fontweight="bold")
-        axes[0].text(x[i] + w, q_given[i] + 0.6, f"{q_given[i]:.1f}\n(+{q_st1_given_d[i]:.1f})", ha="center", fontsize=8.0, color=PALETTE["navy"], fontweight="bold")
+        axes[0].text(x[i] - w, q_base[i] + 0.5, f"{q_base[i]:.1f}", ha="center", fontsize=8.1)
+        axes[0].text(x[i], q_soft[i] + 0.5, f"{q_soft[i]:.1f}\n(+{q_soft[i]-q_base[i]:.1f})", ha="center", fontsize=7.9, color=PALETTE["teal"], fontweight="bold")
+        axes[0].text(x[i] + w, q_sra[i] + 0.5, f"{q_sra[i]:.1f}\n(+{q_sra[i]-q_soft[i]:.1f}*)", ha="center", fontsize=7.9, color=PALETTE["navy"], fontweight="bold")
 
-    axes[1].bar(x - w, q_st1_soft_d, w, label="Qwen3 Stage 1 (盲预测 OOF q&s) ΔR@10", color=PALETTE["teal"])
-    axes[1].bar(x, q_st1_given_d, w, label="Qwen3 Stage 1 (已知 t_q) ΔR@10", color=PALETTE["navy"])
-    axes[1].bar(x + w, q_st2_r5_d, w, label="Qwen3 Stage 2 槽重排 ΔR@5", color=PALETTE["coral"])
-    axes[1].set_title("(b) 生态迁移规律：污染放大 Stage 1，干净池凸显 Stage 2", fontsize=10.5, pad=10)
-    axes[1].set_ylabel("净增量 (pp)", fontsize=10)
+    # Panel B: ToolRet-Unseen-627 In-Domain Zero-Gold Distillation (R@5)
+    cfgs_b = [
+        ("1_fam_pred_soft (0 metadata)", "Stage 1 盲先验", PALETTE["slate"]),
+        ("3_fam_soft + bge_zeroshot (w=0.5)", "+零样本 BGE", PALETTE["amber"]),
+        ("4_fam_soft + sra_distilled_transfer (w=0.5)", "+SRA 跨基准迁移", PALETTE["blue"]),
+        ("5_fam_soft + toolret_indomain_zero_gold_distill (w=0.5)", "+同域零 Gold 蒸馏", PALETTE["coral"]),
+    ]
+    w2 = 0.19
+    for idx_c, (cfg_key, lbl, col) in enumerate(cfgs_b):
+        off = (idx_c - 1.5) * w2
+        vals = [pick("Unseen_627", k, cfg_key, "R@5") for k in r_keys]
+        bars = axes[1].bar(x + off, vals, w2, label=lbl, color=col)
+        for j, b in enumerate(bars):
+            v = b.get_height()
+            star = "**" if idx_c == 3 else ""
+            axes[1].text(b.get_x() + b.get_width() / 2, v + 0.4, f"{v:.1f}{star}", ha="center", va="bottom", fontsize=7.6, fontweight="bold" if idx_c == 3 else "normal")
+
+    axes[1].set_title("(b) ToolRet-Unseen-627：同域零 Gold 蒸馏 R@5 验证 (56.3 ms/q)", fontsize=10.3, pad=10)
+    axes[1].set_ylabel("Macro R@5 (%)", fontsize=10)
     axes[1].set_xticks(x)
     axes[1].set_xticklabels(regimes, fontsize=9)
-    axes[1].set_ylim(0, 14)
+    axes[1].set_ylim(50, 66.5)
     axes[1].grid(axis="y", linestyle="--", alpha=0.35)
-    axes[1].legend(frameon=False, fontsize=8.2)
-    for i in range(2):
-        axes[1].text(x[i] - w, q_st1_soft_d[i] + 0.25, f"+{q_st1_soft_d[i]:.1f}", ha="center", fontsize=8.2)
-        axes[1].text(x[i], q_st1_given_d[i] + 0.25, f"+{q_st1_given_d[i]:.1f}", ha="center", fontsize=8.2)
-        axes[1].text(x[i] + w, q_st2_r5_d[i] + 0.25, f"+{q_st2_r5_d[i]:.1f}", ha="center", fontsize=8.2)
+    axes[1].legend(frameon=False, fontsize=8.0, loc="upper right")
 
     fig.tight_layout()
     save_fig(fig, "fig4_toolret_external_boundary")
 
 
 def fig5_pareto_and_sensitivity() -> None:
-    eff_df = pd.read_csv(AUD / "p14_unified_efficiency_table.csv")
     h6_df = pd.read_csv(AUD / "p05_hyde_query2doc_eval.csv")
     val_s = pd.read_csv(AUD / "p02_sensitivity_grid_val200.csv")
 
     fig, axes = plt.subplots(1, 2, figsize=(12.2, 4.5))
 
-    # Panel A: True Online Latency (log-ms, incl. API round-trip!) vs Holdout-600 SkillSight R@1 & R@10
+    # Panel A: True Online Latency (log-ms, incl. API round-trip!) vs Holdout-600 SkillSight R@1
     ss_h = h6_df[h6_df["retriever"] == "SkillSight"].set_index("method")
     pts = [
         ("Stage 1 OOF\n(0.8ms, 0 LLM)", 0.8, ss_h.loc["1_fam_pred_soft", "R@1"] * 100, PALETTE["slate"], "o", (10, -4)),
-        ("Distilled CE base\n(79ms, 0 LLM)", 79.4, ss_h.loc["4a_Ours_CE_bge_base_distill", "R@1"] * 100, PALETTE["teal"], "s", (-40, -28)),
+        ("Distilled CE base\n(79ms, 0 LLM)", 79.4, ss_h.loc["4a_Ours_CE_bge_base_distill", "R@1"] * 100, PALETTE["teal"], "s", (-42, -28)),
         ("Distilled CE v2-m3\n(293ms, 0 LLM)", 292.6, ss_h.loc["4b_Ours_CE_v2_m3_distill", "R@1"] * 100, PALETTE["blue"], "D", (-82, 12)),
-        ("HyDE Dense\n(7.5s, 1 LLM+GPU)", 7518.2, ss_h.loc["2a_HyDE_Dense (Qwen3 re-encode)", "R@1"] * 100, PALETTE["coral"], "X", (-46, 12)),
-        ("Query2doc Dense\n(7.5s, 1 LLM+GPU)", 7531.3, ss_h.loc["2b_Query2doc_Dense (Qwen3 re-encode)", "R@1"] * 100, PALETTE["amber"], "v", (-55, -28)),
+        ("HyDE Dense\n(7.5s, 1 LLM+GPU)", 7518.2, ss_h.loc["2a_HyDE_Dense (Top-100 rerank)", "R@1"] * 100, PALETTE["coral"], "X", (-46, 12)),
+        ("Query2doc Dense\n(7.5s, 1 LLM+GPU)", 7531.3, ss_h.loc["2b_Query2doc_Dense (Top-100 rerank)", "R@1"] * 100, PALETTE["amber"], "v", (-55, -28)),
         ("Ours O(1) func_v3\n(3.3s, 1 LLM, CPU)", 3342.4, ss_h.loc["3b_Ours_func_v3 (full)", "R@1"] * 100, PALETTE["navy"], "^", (-108, -10)),
         ("Ours Hybrid\n(3.3s, parallel)", 3342.4, ss_h.loc["5_Ours_Hybrid (func_v3+CE)", "R@1"] * 100, PALETTE["purple"], "*", (-45, 10)),
     ]
@@ -360,61 +362,62 @@ def fig5_pareto_and_sensitivity() -> None:
 
 
 def fig6_e2e_agent_intervention() -> None:
-    df = pd.read_csv(AUD / "p11_e2e_expanded_summary.csv").set_index("condition")
+    df_all = pd.read_csv(AUD / "p8_e2e_orthogonal_summary.csv")
+    df = df_all[df_all["split"] == "Pooled_400"].set_index("condition")
+    tau_df = pd.read_csv(AUD / "p8_e2e_tau_sensitivity.csv")
 
-    cond_order = [
-        ("Zero\nSkill", "Zero_Skill", PALETTE["slate"]),
-        ("Dense\nBase(K=3)", "Dense_Base", PALETTE["amber"]),
-        ("Dense\nRerank(K=3)", "Dense_Rerank", PALETTE["navy"]),
-        ("Dense\nTop-1", "Dense_Rerank_Top1", PALETTE["blue"]),
-        ("SS\nBase(3)", "SkillSight_Base", "#8ECAE6"),
-        ("SS\nRerank(3)", "SkillSight_Rerank", PALETTE["coral"]),
-        ("SS\nAdaptK", "SkillSight_Rerank_AdaptK", PALETTE["teal"]),
-        ("Oracle\nGold", "Oracle_Gold", PALETTE["purple"]),
-    ]
+    fig, axes = plt.subplots(1, 2, figsize=(12.6, 4.5))
 
-    fig, axes = plt.subplots(1, 2, figsize=(12.2, 4.4))
-    x = np.arange(len(cond_order))
-    vals = [float(df.loc[k, "Agent_Acc"]) * 100 for _, k, _ in cond_order]
-    cols = [c for _, _, c in cond_order]
-    bars = axes[0].bar(x, vals, width=0.6, color=cols)
-    axes[0].axhline(vals[0], color=PALETTE["slate"], linestyle=":", linewidth=1.1, alpha=0.7)
-    axes[0].axhline(vals[-1], color=PALETTE["purple"], linestyle="--", linewidth=1.1, alpha=0.6)
-    axes[0].set_title("(a) 端到端下游智能体准确率（Unseen-200，McNemar 配对检验）", fontsize=10.2, pad=10)
+    # Panel A: Complete 2x2x3 Orthogonal Factorial Matrix on Pooled-400 (n=400, 5600/5600 zero missing)
+    groups = ["Dense\nK=3", "Dense\nK=1", "Dense\nAdaptK", "SkillSight\nK=3", "SkillSight\nK=1", "SkillSight\nAdaptK"]
+    base_keys = ["Dense_Base", "Dense_Base_Top1", "Dense_Base_AdaptK", "SkillSight_Base", "SkillSight_Base_Top1", "SkillSight_Base_AdaptK"]
+    rerank_keys = ["Dense_Rerank", "Dense_Rerank_Top1", "Dense_Rerank_AdaptK", "SkillSight_Rerank", "SkillSight_Rerank_Top1", "SkillSight_Rerank_AdaptK"]
+
+    x = np.arange(len(groups))
+    w = 0.36
+    b_vals = [float(df.loc[k, "Agent_Acc"]) * 100 for k in base_keys]
+    r_vals = [float(df.loc[k, "Agent_Acc"]) * 100 for k in rerank_keys]
+    zero_v = float(df.loc["Zero_Skill", "Agent_Acc"]) * 100
+    ora_v = float(df.loc["Oracle_Gold", "Agent_Acc"]) * 100
+
+    bars_b = axes[0].bar(x - w / 2, b_vals, w, label="Base（未重排）", color="#8ECAE6")
+    bars_r = axes[0].bar(x + w / 2, r_vals, w, label="Rerank（多信号重排）", color=PALETTE["teal"])
+    axes[0].axhline(zero_v, color=PALETTE["slate"], linestyle=":", linewidth=1.3, label=f"Zero_Skill ({zero_v:.1f}%)")
+    axes[0].axhline(ora_v, color=PALETTE["purple"], linestyle="--", linewidth=1.3, label=f"Oracle_Gold ({ora_v:.1f}%)")
+    axes[0].set_title("(a) Pooled-400 完整 2×2×3 正交端到端准确率（5,600/5,600 零缺失）", fontsize=10.1, pad=10)
     axes[0].set_ylabel("Agent 客观判分准确率 (%)", fontsize=9.8)
     axes[0].set_xticks(x)
-    axes[0].set_xticklabels([l for l, _, _ in cond_order], fontsize=7.8)
-    axes[0].set_ylim(55, 79)
+    axes[0].set_xticklabels(groups, fontsize=8.3)
+    axes[0].set_ylim(58, 81.8)
     axes[0].grid(axis="y", linestyle="--", alpha=0.35)
-    for bar, (_, k, _) in zip(bars, cond_order):
-        v = bar.get_height()
-        sig = str(df.loc[k, "mcnemar_sig_vs_Zero"]) if pd.notna(df.loc[k, "mcnemar_sig_vs_Zero"]) else ""
-        sig_t = f"\n({sig})" if sig and sig != "ns" else ""
-        axes[0].text(bar.get_x() + bar.get_width() / 2, v + 0.5, f"{v:.1f}%{sig_t}", ha="center", va="bottom", fontsize=7.6, fontweight="bold")
+    axes[0].legend(frameon=False, fontsize=7.9, loc="upper left", ncol=2)
+    for bar in bars_b:
+        h = bar.get_height()
+        axes[0].text(bar.get_x() + bar.get_width() / 2, h + 0.35, f"{h:.1f}", ha="center", va="bottom", fontsize=7.5, color=PALETTE["navy"])
+    for bar in bars_r:
+        h = bar.get_height()
+        axes[0].text(bar.get_x() + bar.get_width() / 2, h + 0.35, f"{h:.1f}", ha="center", va="bottom", fontsize=7.6, fontweight="bold", color="#145A52")
 
-    # Panel B: Per-task breakdown showing Near-Miss FM Distraction Fix (Top-3 vs Top-1 vs AdaptK vs Oracle)
-    tasks = ["medcalcbench", "logicbench", "theoremqa", "champ"]
-    t_lbls = ["MedCalcBench\n(近邻FM干扰)", "LogicBench\n(逻辑规则)", "TheoremQA\n(定理推导)", "CHAMP\n(竞赛数学)"]
-    xt = np.arange(len(tasks))
-    w = 0.2
-    for off, key, lbl, col in [
-        (-1.5 * w, "Zero_Skill", "Zero Skill", PALETTE["slate"]),
-        (-0.5 * w, "SkillSight_Rerank", "SS Rerank (K=3)", PALETTE["coral"]),
-        (0.5 * w, "SkillSight_Rerank_AdaptK", "SS AdaptK (1.87)", PALETTE["teal"]),
-        (1.5 * w, "Oracle_Gold", "Oracle Gold", PALETTE["purple"]),
+    # Panel B: Threshold tau sensitivity across 7 thresholds [0.10, 0.40] showing Rerank > Base 7/7
+    for sys_key, lbl, col, ls, mk in [
+        ("Dense_Base", "Dense Base AdaptK", "#8ECAE6", "--", "o"),
+        ("Dense_Rerank", "Dense Rerank AdaptK", PALETTE["navy"], "-", "s"),
+        ("SkillSight_Base", "SkillSight Base AdaptK", PALETTE["amber"], "--", "^"),
+        ("SkillSight_Rerank", "SkillSight Rerank AdaptK", PALETTE["teal"], "-", "D"),
     ]:
-        tv = [float(df.loc[key, f"Acc_{t}"]) * 100 for t in tasks]
-        bs = axes[1].bar(xt + off, tv, w, label=lbl, color=col)
-        for b in bs:
-            axes[1].text(b.get_x() + b.get_width() / 2, b.get_height() + 0.8, f"{b.get_height():.0f}", ha="center", va="bottom", fontsize=7.2)
+        sub = tau_df[tau_df["system"] == sys_key].sort_values("tau")
+        axes[1].plot(sub["tau"], sub["Acc"] * 100, linestyle=ls, marker=mk, markersize=5.5, linewidth=2.0, color=col, label=lbl)
 
-    axes[1].set_title("(b) 分任务拆解：自适应截断消除 MedCalcBench 近邻 FM 干扰", fontsize=10.2, pad=10)
-    axes[1].set_ylabel("分任务准确率 (%)", fontsize=9.8)
-    axes[1].set_xticks(xt)
-    axes[1].set_xticklabels(t_lbls, fontsize=8.3)
-    axes[1].set_ylim(20, 102)
-    axes[1].grid(axis="y", linestyle="--", alpha=0.35)
-    axes[1].legend(frameon=False, fontsize=8.2, loc="upper right")
+    axes[1].axhline(ora_v, color=PALETTE["purple"], linestyle=":", linewidth=1.2, label=f"Oracle_Gold ({ora_v:.1f}%)")
+    axes[1].axvline(0.25, color=PALETTE["coral"], linestyle=":", linewidth=1.1, alpha=0.75)
+    axes[1].text(0.253, 68.5, "冻结阈值 τ=0.25", fontsize=7.8, color=PALETTE["coral"])
+    axes[1].set_title("(b) 自适应截断阈值 τ 敏感性：全 7 阈值点 Rerank 稳定优于 Base", fontsize=10.1, pad=10)
+    axes[1].set_xlabel("分数差自适应截断阈值 τ", fontsize=9.5)
+    axes[1].set_ylabel("Pooled-400 Agent 准确率 (%)", fontsize=9.8)
+    axes[1].set_xticks([0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40])
+    axes[1].set_ylim(68, 76.8)
+    axes[1].grid(True, linestyle="--", alpha=0.35)
+    axes[1].legend(frameon=False, fontsize=7.9, loc="lower left")
 
     fig.tight_layout()
     save_fig(fig, "fig6_e2e_agent_intervention")
