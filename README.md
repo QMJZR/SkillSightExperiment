@@ -36,7 +36,7 @@
 
 ### 2. 硬负例排序（FPER）、查询扩展（HyDE）、外部效度（ToolRet）与端到端执行（Pooled-400）
 
-- **扩充人工核验 FPER（`n=105`，`author-verified`）**：Dense 全集 Query FPER `36.7% → 22.4% (p=0.0001 ***)`；严格同族 Query FPER `50.0% → 32.1% (p=0.0020 **)`，Pair FPER `59.0% → 41.9% (p<0.0001 ***)`；SkillSight 全集 Pair FPER `20.5% → 16.9% (p=0.0074 **)`。
+- **扩充人工核验 FPER（`n=105`，`author-verified`）**：Dense 全集 Query FPER 在族先验基础上由 `36.7% → 22.4% (p=0.0001 ***)`（基线 `71.4%`）；严格同族 Query FPER 由 `50.0% → 32.1% (p=0.0020 **)`（基线 `55.4%`），同族 Pair FPER `59.0% → 41.9% (p<0.0001 ***)`；SkillSight 全集 Pair FPER `20.5% → 16.9% (p=0.0074 **)`。
 - **查询扩展对比（Holdout-600）**：同池重排本文 $O(1)$ 画像较 HyDE 延迟低 `2.25×`、Token 少 `45%` 且 Dense R@1 胜出 `+2.75pp ***`；26k 全库召回下 SkillSight + 0-LLM 蒸馏 CE（`0.9026`, `79.4 ms`）以 `95×` 速度优势超越全库 HyDE（`0.8988`, `7,518 ms`）。
 - **外部效度与同域零 Gold 蒸馏（ACL 2025 ToolRet, 1,252 queries）**：`fam_pred_soft` 干净池 `+4.55pp ***` → 90.8% 污染池 `+7.83pp ***`；`ToolRet-Unseen-627` 上同域零 Gold 蒸馏获干净池 **R@5 `0.6156 (+3.83pp **)` / MRR `0.4671 (+1.53pp *)`**、污染池 **R@5 `0.5949 (+3.19pp **)`**。
 - **完整 `2×2×3` 正交端到端干预（`Pooled-400`，5,600/5,600 零缺失）**：`Zero_Skill 62.5%` → **`SkillSight_Rerank_AdaptK (avg K=1.91) 73.8% (+11.3pp ***)`**，直接配对显著优于固定 K=3 `SkillSight_Rerank`（`+3.5pp, p=0.0013 **`），恢复 `Oracle_Gold (75.5%)` 增益的 **86.9%**（`p=0.1671 ns`），且在 `τ ∈ [0.10, 0.40]` 全部 **7/7** 阈值点上稳定高于 `Base_AdaptK`。
@@ -52,7 +52,7 @@
 │   ├── external_toolret/    ToolRet 外部效度与同域蒸馏脚本
 │   ├── patches/             V100 兼容补丁（FP16 + mem-efficient SDPA）
 │   └── pilot/               抽样、BM25、基础诊断与标注导出脚本
-├── docs/                    00_INDEX 索引、05–09 报告、08 唯一口径表、毕设正稿与实验摘要
+├── docs/                    00_INDEX 索引、05–10 报告（含 08 唯一口径表与 10 全流程总览）、毕设正稿与实验摘要
 ├── results/                 全套 CSV 统计产出与显著性检验表
 ├── data/                    分层抽样清单与人工核验标注表（不含私有密钥）
 ├── demo/                    零依赖交互式重排与端到端对比 Web Demo
