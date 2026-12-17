@@ -34,16 +34,8 @@ import numpy as np
 import pandas as pd
 from scipy.stats import binomtest
 
-BASE = Path(r"C:\Users\22644\Desktop\NLP学习\实验推进")
-AUD = BASE / "outputs" / "audit_20261123"
-LBL = BASE / "标注"
-LAB105 = Path(r"C:\Users\22644\Desktop\skillret_标注任务_105对\标注表_105对.xlsx")
-SR = Path(
-    r"C:\Users\22644\Desktop\NLP学习\agent\skill\Skill Retrieval + SkillSight"
-    r"\复现实验\SkillSight复现\third_party\SR-Agents-main"
-)
-
-sys.path.insert(0, str(AUD))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from paths_cfg import AUD, BASE, LAB105, LBL, SR
 from rerank import (
     compute_constraint_matrix,
     compute_executability_scores,
@@ -228,11 +220,15 @@ def main() -> None:
         pkg = json.load(fh)
     unseen_set = set(pkg["eval_unseen_qids"])
 
-    ce_base_npz = np.load(AUD / "ce_distill_pkg" / "ce_bge_base_unseen4200_scores.npz", allow_pickle=True)
-    ce_base_map = {(str(q), int(si)): float(sc) for q, si, sc in zip(ce_base_npz["qids"], ce_base_npz["sis"], ce_base_npz["dist_scores"])}
-
-    ce_m3_npz = np.load(AUD / "ce_distill_pkg" / "ce_bge_v2_m3_unseen4200_scores.npz", allow_pickle=True)
-    ce_m3_map = {(str(q), int(si)): float(sc) for q, si, sc in zip(ce_m3_npz["qids"], ce_m3_npz["sis"], ce_m3_npz["dist_scores"])}
+    from p02_unified_unseen4277_master import load_merged_ce_maps
+    _, ce_base_map, _, ce_m3_map = load_merged_ce_maps()
+    oof_q_probs = np.load(AUD / "_oof_pred_query_probs_5fold.npy").astype(np.float32)
+    q_classes = np.load(AUD / "_oof_pred_query_classes.npy", allow_pickle=True).astype(str).tolist()
+    sfam_to_6 = {c: i for i, c in enumerate(q_classes)}
+    oof_s6 = np.array([sfam_to_6.get(f, -1) for f in oof_sfam], dtype=np.int32)
+    ind_p = AUD / "_inductive_pred_query_probs.npy"
+    ind_q_probs = np.load(ind_p).astype(np.float32) if ind_p.exists() else oof_q_probs
+    ind_q_pred = np.array([q_classes[j] for j in np.argmax(ind_q_probs, axis=1)])
 
     exp_sets = build_expanded_fper_sets(gold)
     unseen_sets = [x for x in exp_sets if x["query_id"] in unseen_set]
@@ -257,13 +253,17 @@ def main() -> None:
         qid2row = {q: i for i, q in enumerate(qids)}
 
         s_base = minmax_per_row(raw)
-        fam_oof = (oof_sfam[idx] == tasks[:, None]).astype(np.float32)
-        s_fam = s_base + wf * fam_oof
+        cs6 = oof_s6[idx]
+        fam_soft = np.zeros_like(s_base, dtype=np.float32)
+        vm = cs6 >= 0
+        rids = np.broadcast_to(np.arange(len(qids))[:, None], idx.shape)
+        fam_soft[vm] = oof_q_probs[rids[vm], cs6[vm]]
+        s_fam = s_base + wf * fam_soft
 
-        bc_mask = (tasks == "bigcodebench")[:, None]
+        bc_mask = (ind_q_pred == "bigcodebench")[:, None]
         exec_ind = np.where(bc_mask, (exec_scores[idx] > 0).astype(np.float32), 0.0).astype(np.float32)
         constr_mat, _ = compute_constraint_matrix(corpus, qids, qtext, idx)
-        pred_api_mat = compute_pred_api_cov_matrix(corpus, qids, idx, pred_api_map)
+        pred_api_mat = np.where(bc_mask, compute_pred_api_cov_matrix(corpus, qids, idx, pred_api_map), 0.0).astype(np.float32)
         func_v2 = exec_ind + constr_mat + pred_api_mat
         s_v2 = s_fam + 0.5 * func_v2
 
@@ -289,18 +289,20 @@ def main() -> None:
                 qid = qids[r]
                 if qid not in unseen_set:
                     continue
-                vals = []
-                cols = []
+                hcols, hvals = [], []
                 for pos in range(20):
                     c = int(ord_fam[r, pos])
                     t20[r, c] = True
-                    cols.append(c)
-                    vals.append(cmap.get((qid, int(idx[r, c])), 0.0))
-                arr = np.array(vals, dtype=np.float32)
-                lo, hi = float(arr.min()), float(arr.max())
-                normed = (arr - lo) / (hi - lo) if hi - lo > 1e-8 else np.full_like(arr, 0.5)
-                for c, v in zip(cols, normed):
-                    dn[r, c] = v
+                    k = (qid, int(idx[r, c]))
+                    if k in cmap:
+                        hcols.append(c)
+                        hvals.append(cmap[k])
+                if hvals:
+                    arr = np.array(hvals, dtype=np.float32)
+                    lo, hi = float(arr.min()), float(arr.max())
+                    normed = (arr - lo) / (hi - lo) if hi - lo > 1e-8 else np.full_like(arr, 0.5)
+                    for c, v in zip(hcols, normed):
+                        dn[r, c] = v
             t20_b = np.where(t20, 5.0, 0.0).astype(np.float32)
             return s_fam + t20_b + 0.5 * dn, s_v3 + 0.5 * dn
 

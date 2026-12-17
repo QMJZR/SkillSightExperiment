@@ -1,7 +1,7 @@
 # 后续实验路线与执行 Checklist（2026.12 – 2027.05）
 
 > **制定日期**：2026-12-11
-> **最后更新**：2026-12-13（阶段 1–4 + P0–P7 + P8 二轮代码级审计满配封板全部完成）
+> **最后更新**：2026-12-17（阶段 1–4 + P0–P7 + P8 二轮代码级审计 + D1–D11 文档源码终审全部完成）
 > **依据文档**：`交接文档_20261207.md`（2026-12-13 更新版）、`docs/08_最终统一口径表.md`（满配封板唯一准绳）、`docs/09_实验二轮深度审计与完善清单.md`
 > **毕设题目**：基于功能感知重排的智能体技能检索研究（导师已定稿，智能化软件工程专业）
 > **核心主线**：分析缺陷（已完成） → 设计多信号重排方法（已完成） → 验证评估与边界分析（已完成）
@@ -132,7 +132,7 @@
 ### 4.8 互补融合、跨基准迁移与答辩演示系统（P5 阶段 · 全部完成）
 - [x] **P5-1a：蒸馏 CE 与 `func_v3` 互补融合及 FVA@5/FPER 评测**（`eval_ce_funcv3_fusion.py` / `ce_funcv3_fusion_summary.md`）：Unseen-4,277 上 0-LLM 蒸馏 CE 单独达 SkillSight R@10 `0.9370 (+1.69pp ***)`（反超 1-LLM 教师 `func_v3 0.9323`，`bigcodebench` 达 `0.9285 +6.22pp`，FVA@5 升至 `66.7%`）；两者 Hybrid 融合再刷新最高纪录——**SkillSight R@1 `0.6463 (+3.92pp ***)` / R@5 `0.8963 (+3.51pp ***)` / R@10 `0.9389 (+1.88pp ***)`**、**Dense R@1 `0.5945 (+4.35pp ***)` / R@5 `0.7958 (+1.97pp ***)` / R@10 `0.8154 (+0.60pp ***)`**（Dense FPER 压至 `8.3%`）
 - [x] **P5-1b：SRA-Bench 蒸馏 CE 跨基准零样本迁移至 ToolRet（全量 1,252 条）**（`v100_toolret_ce_transfer.py` / `eval_toolret_ce_transfer.py` / `external_toolret_ce_transfer_summary.md`）：0 条 ToolRet 训练样本、0 次 LLM 调用、`55.2 ms/query`，干净池获 **MRR@10 `+1.37pp (*)`**（`craft_Vqa` R@1 `+10.00pp`，`gorilla_pytorch` R@5 `+9.30pp`，`gorilla_huggingface` 全指标正增），且无灾难性遗忘（对比 SRA-Bench 蒸馏提升 `+20.25pp`）
-- [x] **P5-2：零依赖交互式技能检索与功能重排演示系统（`demo/`）**：完成 [demo/server.py](file:///c:/Users/22644/Desktop/NLP学习/实验推进/demo/server.py)、`demo/index.html`、`demo/demo_data.json`（6 任务×4 真实案例实时权重滑块 + 756 技能自定义 Query 沙盒）并通过 HTTP 端到端自检
+- [x] **P5-2：零依赖交互式技能检索与功能重排演示系统（`demo/`）**：完成 [`demo/server.py`](../demo/server.py)、`demo/index.html`、`demo/demo_data.json`（6 任务×4 真实案例实时权重滑块 + 756 技能自定义 Query 沙盒）并通过 HTTP 端到端自检
 
 ### 4.9 端到端下游智能体执行验证（P6 阶段 · 已完成）
 - [x] **P6-1：端到端下游任务准确率验证（200 条严格未见查询 × 5 条件 = 1,000 次执行）**（`e2e_agent_eval.py` / `e2e_agent_eval_summary.md`）：
@@ -190,8 +190,8 @@
   - `Unseen-200B` 复现成功：`Zero_Skill 61.5%` → `SkillSight_Rerank(K=3) 71.5%` → **`SkillSight_Rerank_AdaptK 74.5% (+13.0pp, p=0.0001 ***)`**（`medcalcbench 74%→84%`），与 `Oracle_Gold 76.5%` 无显著差异（`p=0.4240 ns`）；
   - `Pooled-400`（n=400，100/任务）统计检验力翻倍：**`SkillSight_Rerank_AdaptK` 达 `73.2% (+11.0pp, p<0.0001 ***)`**，**直接配对显著优于固定 Top-3（`+3.0pp, +17/-5, exact McNemar p=0.0169 *`）**，逼近 `Oracle_Gold 74.5%`（`p=0.4583 ns`）。
 - [x] **核心单元测试覆盖**（`tests/test_metrics_and_rerank.py`）：11 项确定性单元测试（`minmax_per_row`、`true_family_of`、`fam_pred_soft`、`rrf_fuse`、`extract_constraints`、`per_query_metrics`、`FPER margin`、`Adaptive Top-K`、`holm_bonferroni`、`mcnemar_acc`、`paired_bootstrap_p`），`11/11 OK`。
-- [x] **本地依赖清单与一键复现脚本**：新增 [requirements.txt](file:///c:/Users/22644/Desktop/NLP学习/实验推进/requirements.txt) 与 [scripts/reproduce_main_tables.py](file:///c:/Users/22644/Desktop/NLP学习/实验推进/scripts/reproduce_main_tables.py)，支持从缓存一键跑通单元测试与全部核心主表。
-- [x] **最终统一口径表与文档对齐**：新增 [docs/08_最终统一口径表.md](file:///c:/Users/22644/Desktop/NLP学习/实验推进/docs/08_最终统一口径表.md) 冻结唯一对外数字，并全面更新 `交接文档_20261207.md`（第 0、4、7、8、13 节）与 `07_毕设评审与研究生方向建议.md`。
+- [x] **本地依赖清单与一键复现脚本**：新增 [`requirements.txt`](../requirements.txt) 与 [`scripts/reproduce_main_tables.py`](../scripts/reproduce_main_tables.py)，支持从缓存一键跑通单元测试与全部核心主表。
+- [x] **最终统一口径表与文档对齐**：新增 [`docs/08_最终统一口径表.md`](08_最终统一口径表.md) 冻结唯一对外数字，并全面更新 `交接文档_20261207.md`（第 0、4、7、8、13 节）与 `07_毕设评审与研究生方向建议.md`。
 
 ---
 

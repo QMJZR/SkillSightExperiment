@@ -10,6 +10,6 @@
 | 3a_HyDE Dense (1 LLM + Qwen3-0.6B GPU re-encode) | 1 | 7494.4 | 23.8 | **7518.2** | 587 | \$0.136 | API (1x) + 1x V100 | 见 Holdout-600 / Val-200 |
 | 3b_Query2doc Dense (1 LLM + Qwen3-0.6B GPU re-encode) | 1 | 7494.4 | 36.9 | **7531.3** | 587 | \$0.136 | API (1x) + 1x V100 | 见 Holdout-600 / Val-200 |
 | 3c_Ours O(1) Structured Profile (`func_v3`, NO re-encode) | 1 | 3336.4 | 6.0 | **3342.4** | 325 | \$0.065 | API (1x) + CPU | **0.9328** / 0.6439 |
-| 4a_Ours Distilled CE `bge-reranker-base` (278M, 0 LLM) | 0 | 0.0 | 79.4 | **79.4** | 0 | \$0.000 | 1x V100 (FP16) | **0.9361** / 0.6190 |
-| 4b_Ours Distilled CE `bge-reranker-v2-m3` (568M, 0 LLM) | 0 | 0.0 | 292.6 | **292.6** | 0 | \$0.000 | 1x V100 (FP16) | **0.9357** / 0.6292 |
-| 5_Ours Hybrid (`func_v3` + Distilled CE-base, parallel) | 1 | 3336.4 | 85.4 | **3342.4** | 325 | \$0.065 | API (1x) + 1x V100 | **0.9390** / 0.6460 |
+| 4a_Ours Distilled CE `bge-reranker-base` (278M, 0 LLM) | 0 | 0.0 | 79.4 | **79.4** | 0 | \$0.000 | 1x V100 (FP16) | **0.9367** / 0.6177 |
+| 4b_Ours Distilled CE `bge-reranker-v2-m3` (568M, 0 LLM) | 0 | 0.0 | 292.6 | **292.6** | 0 | \$0.000 | 1x V100 (FP16) | **0.9362** / 0.6290 |
+| 5_Ours Hybrid (`func_v3` + Distilled CE-base, parallel) | 1 | 3336.4 | 85.4 | **3342.4** | 325 | \$0.065 | API (1x) + 1x V100 | **0.9395** / 0.6455 |

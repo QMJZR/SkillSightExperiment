@@ -14,6 +14,7 @@ across 30 stratified queries (5/task x 6 tasks) for:
 """
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import sys
@@ -24,13 +25,8 @@ import numpy as np
 import pandas as pd
 import requests
 
-BASE = Path(r"C:\Users\22644\Desktop\NLP学习\实验推进")
-AUD = BASE / "outputs" / "audit_20261123"
-SR = Path(
-    r"C:\Users\22644\Desktop\NLP学习\agent\skill\Skill Retrieval + SkillSight"
-    r"\复现实验\SkillSight复现\third_party\SR-Agents-main"
-)
-sys.path.insert(0, str(AUD))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from paths_cfg import AUD, BASE, SR
 from rerank import TASKS, load_corpus, load_instances
 from p05_hyde_query2doc_gen import head_tail
 
@@ -55,8 +51,9 @@ def probe_llm(cfg: dict, sys_p: str, usr_p: str, max_tokens: int = 350):
 
 
 def main() -> None:
-    corpus = load_corpus(SR)
-    _, qtext = load_instances(SR)
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--live-probe", action="store_true", help="Re-probe live LLM API instead of using frozen probe cache")
+    args = ap.parse_args()
 
     # Read actual HyDE measured stats from Holdout-600
     hyde_lats, hyde_pt, hyde_ct = [], [], []
@@ -72,46 +69,80 @@ def main() -> None:
     hyde_gpu_ms = float(h_npz["hyde_encode_ms_per_q"][0])
     q2d_gpu_ms = float(h_npz["q2d_encode_ms_per_q"][0])
 
-    # Probe O(1) Profile (18 stratified queries: 3/task x 6 tasks) & O(K) Pairwise Slot (15 calls)
-    cfg_all = json.loads((BASE / "llm" / "providers.json").read_text(encoding="utf-8"))
-    cfg = dict(cfg_all["glm"])
-    cfg["model"] = "glm-5.3-flash"
-    cfg["_resolved_key"] = cfg.get("api_key") or os.environ.get(cfg.get("api_key_env", ""), "")
-
-    sample_qs = []
-    for tk in TASKS:
-        qs = sorted([q for q in qtext if q.startswith(tk + "_")])[:3]
-        sample_qs.extend(qs)
-
-    prof_sys = (
-        "Extract a compact JSON functional requirement profile for retrieving an executable agent skill. "
-        'Return ONLY JSON: {"methods_or_apis": [...], "data_source_or_domain": [...], "key_terms": [...]}.'
-    )
+    probe_cache_path = AUD / "p14_api_latency_probe_cache.json"
+    prof_n, slot_n = 0, 0
     prof_lats, prof_pt, prof_ct = [], [], []
-    for q in sample_qs:
-        try:
-            lat, pt, ct = probe_llm(cfg, prof_sys, f"Query:\n{head_tail(qtext[q])}", max_tokens=260)
-            prof_lats.append(lat)
-            prof_pt.append(pt)
-            prof_ct.append(ct)
-        except Exception:
-            pass
-
-    slot_sys = (
-        "Score how well the candidate skill satisfies the query on 3 slots (0/1/2 each): "
-        'action, input_source, output_contract. Return ONLY JSON: {"a":0..2,"i":0..2,"o":0..2}.'
-    )
     slot_lats, slot_pt, slot_ct = [], [], []
-    for i, q in enumerate(sample_qs[:12]):
-        sk = corpus[i * 10]
-        usr = f"Query:\n{head_tail(qtext[q])}\n\nSkill:\n{sk.get('name','')}\n{str(sk.get('content',''))[:1200]}"
-        try:
-            lat, pt, ct = probe_llm(cfg, slot_sys, usr, max_tokens=120)
-            slot_lats.append(lat)
-            slot_pt.append(pt)
-            slot_ct.append(ct)
-        except Exception:
-            pass
+
+    if args.live_probe or not probe_cache_path.exists():
+        corpus = load_corpus(SR)
+        _, qtext = load_instances(SR)
+        cfg_all = json.loads((BASE / "llm" / "providers.json").read_text(encoding="utf-8"))
+        cfg = dict(cfg_all["glm"])
+        cfg["model"] = "glm-5.3-flash"
+        cfg["_resolved_key"] = cfg.get("api_key") or os.environ.get(cfg.get("api_key_env", ""), "")
+
+        sample_qs = []
+        for tk in TASKS:
+            qs = sorted([q for q in qtext if q.startswith(tk + "_")])[:3]
+            sample_qs.extend(qs)
+
+        prof_sys = (
+            "Extract a compact JSON functional requirement profile for retrieving an executable agent skill. "
+            'Return ONLY JSON: {"methods_or_apis": [...], "data_source_or_domain": [...], "key_terms": [...]}.'
+        )
+        for q in sample_qs:
+            try:
+                lat, pt, ct = probe_llm(cfg, prof_sys, f"Query:\n{head_tail(qtext[q])}", max_tokens=260)
+                prof_lats.append(lat)
+                prof_pt.append(pt)
+                prof_ct.append(ct)
+            except Exception:
+                pass
+
+        slot_sys = (
+            "Score how well the candidate skill satisfies the query on 3 slots (0/1/2 each): "
+            'action, input_source, output_contract. Return ONLY JSON: {"a":0..2,"i":0..2,"o":0..2}.'
+        )
+        for i, q in enumerate(sample_qs[:12]):
+            sk = corpus[i * 10]
+            usr = f"Query:\n{head_tail(qtext[q])}\n\nSkill:\n{sk.get('name','')}\n{str(sk.get('content',''))[:1200]}"
+            try:
+                lat, pt, ct = probe_llm(cfg, slot_sys, usr, max_tokens=120)
+                slot_lats.append(lat)
+                slot_pt.append(pt)
+                slot_ct.append(ct)
+            except Exception:
+                pass
+
+    if prof_lats and slot_lats:
+        prof_n, slot_n = len(prof_lats), len(slot_lats)
+        p_lat, p_pt, p_ct = float(np.median(prof_lats)), float(np.mean(prof_pt)), float(np.mean(prof_ct))
+        s_lat, s_pt, s_ct = float(np.median(slot_lats)), float(np.mean(slot_pt)), float(np.mean(slot_ct))
+        probe_cache_path.write_text(
+            json.dumps(
+                {
+                    "endpoint_model": "glm-5.3-flash",
+                    "profile_o1": {"n": prof_n, "p50_ms": round(p_lat, 2), "mean_prompt_tokens": round(p_pt, 2), "mean_completion_tokens": round(p_ct, 2)},
+                    "pairwise_slot": {"n": slot_n, "p50_ms": round(s_lat, 2), "mean_prompt_tokens": round(s_pt, 2), "mean_completion_tokens": round(s_ct, 2)},
+                },
+                indent=2,
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
+    elif probe_cache_path.exists():
+        pc = json.loads(probe_cache_path.read_text(encoding="utf-8"))
+        prof_n = int(pc["profile_o1"]["n"])
+        p_lat = float(pc["profile_o1"]["p50_ms"])
+        p_pt = float(pc["profile_o1"]["mean_prompt_tokens"])
+        p_ct = float(pc["profile_o1"]["mean_completion_tokens"])
+        slot_n = int(pc["pairwise_slot"]["n"])
+        s_lat = float(pc["pairwise_slot"]["p50_ms"])
+        s_pt = float(pc["pairwise_slot"]["mean_prompt_tokens"])
+        s_ct = float(pc["pairwise_slot"]["mean_completion_tokens"])
+    else:
+        raise RuntimeError("Missing p14_api_latency_probe_cache.json and live API probe failed.")
 
     # Reference flash API pricing benchmark (typical lightweight Flash model ~ $0.10/1M in, $0.30/1M out)
     def est_cost_per_1k(pt: float, ct: float, calls: int) -> float:
@@ -120,14 +151,6 @@ def main() -> None:
     # Read Unseen-4,277 SkillSight R@10 & R@1 from P0-2 master table
     m_df = pd.read_csv(AUD / "p02_unified_unseen4277_master.csv")
     ss_m = m_df[m_df["retriever"] == "SkillSight"].set_index("config")
-
-    p_lat = float(np.median(prof_lats)) if prof_lats else 1500.0
-    p_pt = float(np.mean(prof_pt)) if prof_pt else 380.0
-    p_ct = float(np.mean(prof_ct)) if prof_ct else 120.0
-
-    s_lat = float(np.median(slot_lats)) if slot_lats else 1200.0
-    s_pt = float(np.mean(slot_pt)) if slot_pt else 650.0
-    s_ct = float(np.mean(slot_ct)) if slot_ct else 45.0
 
     h_lat = float(np.median(hyde_lats))
     h_pt = float(np.mean(hyde_pt))
@@ -239,7 +262,7 @@ def main() -> None:
         "# P1-4：统一在线延迟、Token 费用与硬件口径对比表",
         "",
         "> 所有在线总延迟均**完整计入外部 LLM API 往返耗时（P50 实测）+ 本地 CPU/GPU 计算耗时**；API 费用按轻量 Flash 模型参考单价（\$0.10/1M input + \$0.30/1M output）统一折算为每千条 query 美元成本。",
-        f"> 实测探针样本：O(1) 画像 `n={len(prof_lats)}`（P50 `{p_lat:.0f} ms`, 均值 `{p_pt:.0f}+{p_ct:.0f}` tok）、成对槽 `n={len(slot_lats)}`（单次 P50 `{s_lat:.0f} ms`, 均值 `{s_pt:.0f}+{s_ct:.0f}` tok）、HyDE `n={len(hyde_lats)}`（P50 `{h_lat:.0f} ms`, 均值 `{h_pt:.0f}+{h_ct:.0f}` tok）。",
+        f"> 实测探针样本：O(1) 画像 `n={prof_n}`（P50 `{p_lat:.0f} ms`, 均值 `{p_pt:.0f}+{p_ct:.0f}` tok）、成对槽 `n={slot_n}`（单次 P50 `{s_lat:.0f} ms`, 均值 `{s_pt:.0f}+{s_ct:.0f}` tok）、HyDE `n={len(hyde_lats)}`（P50 `{h_lat:.0f} ms`, 均值 `{h_pt:.0f}+{h_ct:.0f}` tok）。",
         "",
         "| 方法 | LLM 调用/q | API 耗时 (ms) | 本地计算 (ms) | **在线总延迟 (ms)** | Token/q | 估算 API 费 (\$/1k q) | 硬件依赖 | Unseen SkillSight R@10 / R@1 |",
         "|---|---:|---:|---:|---:|---:|---:|---|---|",

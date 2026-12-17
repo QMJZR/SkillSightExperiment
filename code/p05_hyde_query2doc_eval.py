@@ -1,36 +1,28 @@
 #!/usr/bin/env python
-"""P0-5 Step 3: Controlled Comparison of Query-Expansion Baselines (HyDE & Query2doc)
+"""P0-5 + P8(A1/A2/C2): Controlled Comparison of Query-Expansion Baselines (HyDE & Query2doc)
 vs Our O(1) Structured Functional Profile (`func_v3`) & Zero-LLM Distilled CE
 on Stratified Strictly Unseen Holdout-600 (100/task x 6 tasks, 100% inside Unseen-4,277).
 
-All 1-LLM methods use:
-  - Exact same LLM: `glm-5.3-flash`, temp=0.0
-  - Exact same 1 LLM call/query O(1) budget
-  - Exact same Head+Tail truncation (400 + 1000 chars)
-  - Exact same 100% metadata-free Soft Domain Prior `fam_pred_soft`
-  - Exact same linear fusion weight `w = 0.5` (zero tuning on Holdout-600!)
+P8 Upgrades:
+  - A1 Fixed: Merges `p8_sra_missing_ce_scores.npz` (100% real CE coverage for `bge-base` + safe post-norm 0.0).
+  - A2 Fixed: Gates `func_v2` strictly by predicted query task `oof_q_pred == "bigcodebench"`.
+  - C2 Added: Evaluates BOTH (a) Controlled Same-Top-100 Candidate Rescoring AND
+    (b) Full-Corpus 26,262 First-Stage Dense Retrieval (`hyde_top100_idx` / `q2d_top100_idx`) + `fam_pred_soft`!
 """
 from __future__ import annotations
 
 import json
 import sys
 from pathlib import Path
-from typing import Dict, Tuple
+from typing import Dict
 
 import numpy as np
 import pandas as pd
 
-BASE = Path(r"C:\Users\22644\Desktop\NLP学习\实验推进")
-AUD = BASE / "outputs" / "audit_20261123"
-LBL = BASE / "标注"
-SR = Path(
-    r"C:\Users\22644\Desktop\NLP学习\agent\skill\Skill Retrieval + SkillSight"
-    r"\复现实验\SkillSight复现\third_party\SR-Agents-main"
-)
-sys.path.insert(0, str(AUD))
-
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from p02_unified_unseen4277_master import load_merged_ce_maps
+from paths_cfg import AUD, BASE, LBL, SR
 from rerank import (
-    TASKS,
     compute_bm25_topk,
     compute_constraint_matrix,
     compute_executability_scores,
@@ -49,15 +41,17 @@ def main() -> None:
     gold, qtext = load_instances(SR)
 
     oof_sfam = np.load(AUD / "_oof_pred_families_5fold.npy", allow_pickle=True).astype(str)
-    oof_q_probs = np.load(AUD / "_oof_pred_query_probs_5fold.npy")
+    oof_q_probs = np.load(AUD / "_oof_pred_query_probs_5fold.npy").astype(np.float32)
     q_classes = np.load(AUD / "_oof_pred_query_classes.npy", allow_pickle=True).astype(str).tolist()
     sfam_to_6 = {c: i for i, c in enumerate(q_classes)}
     oof_s6 = np.array([sfam_to_6.get(f, -1) for f in oof_sfam], dtype=np.int32)
+    ind_p = AUD / "_inductive_pred_query_probs.npy"
+    ind_q_probs = np.load(ind_p).astype(np.float32) if ind_p.exists() else oof_q_probs
+    ind_q_pred_all = np.array([q_classes[j] for j in np.argmax(ind_q_probs, axis=1)])
 
     exec_scores = compute_executability_scores(corpus)
     pred_api_map = load_pred_api_map(AUD / "bc_predicted_apis_glm53flash.jsonl")
 
-    # Load Holdout-600 profiles & HyDE docs
     prof_map: Dict[str, dict] = {}
     for ln in (AUD / "holdout600_query_profiles_glm53flash.jsonl").read_text(encoding="utf-8").splitlines():
         if ln.strip():
@@ -76,24 +70,17 @@ def main() -> None:
                 hyde_ptoks.append(int(o.get("prompt_tokens", 0)))
                 hyde_ctoks.append(int(o.get("completion_tokens", 0)))
 
-    # Load Qwen3-0.6B HyDE & Query2doc scores from V100
     h_npz = np.load(AUD / "p05_hyde_q2d_qwen3_scores.npz", allow_pickle=True)
     h_qids = [str(q) for q in h_npz["qids"]]
-    hq2i = {q: i for i, q in enumerate(h_qids)}
     hyde_enc_ms = float(h_npz["hyde_encode_ms_per_q"][0])
     q2d_enc_ms = float(h_npz["q2d_encode_ms_per_q"][0])
 
-    # Load CE distilled scores
-    ce_base_npz = np.load(AUD / "ce_distill_pkg" / "ce_bge_base_unseen4200_scores.npz", allow_pickle=True)
-    ce_base_map = {(str(q), int(si)): float(sc) for q, si, sc in zip(ce_base_npz["qids"], ce_base_npz["sis"], ce_base_npz["dist_scores"])}
-    ce_m3_npz = np.load(AUD / "ce_distill_pkg" / "ce_bge_v2_m3_unseen4200_scores.npz", allow_pickle=True)
-    ce_m3_map = {(str(q), int(si)): float(sc) for q, si, sc in zip(ce_m3_npz["qids"], ce_m3_npz["sis"], ce_m3_npz["dist_scores"])}
+    _, ce_base_map, _, ce_m3_map = load_merged_ce_maps()
 
     skill_heads = [(str(s.get("name", "")) + " " + str(s.get("description", ""))).lower() for s in corpus]
     skill_fulls = ["\n".join(str(s.get(k, "")) for k in ("name", "description", "content")).lower() for s in corpus]
     skill_toks = [set(TOKEN_RE.findall(t)) for t in skill_fulls]
 
-    # Build expanded Query2doc text map for BM25 Query2doc
     q2d_text_map = {q: (qtext[q] + "\n" + hyde_map.get(q, "")) for q in h_qids}
     hyde_only_text_map = {q: hyde_map.get(q, "") for q in h_qids}
 
@@ -106,17 +93,15 @@ def main() -> None:
     ]:
         d = np.load(r_npz, allow_pickle=True)
         qids_all = [str(q) for q in d["query_ids"]]
-        tasks_all = np.array([str(t) for t in d["tasks"]])
         idx_all = d["indices"].astype(np.int32)
         raw_all = d["scores"].astype(np.float32)
         qid2r = {q: i for i, q in enumerate(qids_all)}
 
         sel = np.array([qid2r[q] for q in h_qids], dtype=np.int32)
-        stasks = tasks_all[sel]
+        pred_bc_m = (ind_q_pred_all[sel] == "bigcodebench")[:, None]
         sidx = idx_all[sel]
         sbase = minmax_per_row(raw_all[sel])
 
-        # Metadata-free soft family prior
         cand_s6 = oof_s6[sidx]
         sfam_soft = np.zeros_like(sbase, dtype=np.float32)
         vm = cand_s6 >= 0
@@ -124,25 +109,11 @@ def main() -> None:
         sfam_soft[vm] = oof_q_probs[rids[vm], cand_s6[vm]]
         s_fam = sbase + wf * sfam_soft
 
-        # Baseline 1: HyDE Dense (Qwen3-0.6B re-encoded) fused with s_fam
-        hyde_raw = h_npz[hyde_key].astype(np.float32)
-        hyde_norm = minmax_per_row(hyde_raw)
-        s_hyde_dense = s_fam + 0.5 * hyde_norm
+        s_hyde_dense = s_fam + 0.5 * minmax_per_row(h_npz[hyde_key].astype(np.float32))
+        s_q2d_dense = s_fam + 0.5 * minmax_per_row(h_npz[q2d_key].astype(np.float32))
+        s_q2d_bm25 = s_fam + 0.5 * minmax_per_row(compute_bm25_topk(corpus, h_qids, q2d_text_map, sidx))
+        s_hyde_bm25 = s_fam + 0.5 * minmax_per_row(compute_bm25_topk(corpus, h_qids, hyde_only_text_map, sidx))
 
-        # Baseline 2: Query2doc Dense (Qwen3-0.6B re-encoded q+hyde_doc) fused with s_fam
-        q2d_raw = h_npz[q2d_key].astype(np.float32)
-        q2d_norm = minmax_per_row(q2d_raw)
-        s_q2d_dense = s_fam + 0.5 * q2d_norm
-
-        # Baseline 3: Query2doc BM25 (q + hyde_doc lexical BM25) fused with s_fam
-        q2d_bm25 = minmax_per_row(compute_bm25_topk(corpus, h_qids, q2d_text_map, sidx))
-        s_q2d_bm25 = s_fam + 0.5 * q2d_bm25
-
-        # Baseline 4: HyDE-only BM25 (unstructured hyde_doc lexical match) fused with s_fam
-        hyde_bm25 = minmax_per_row(compute_bm25_topk(corpus, h_qids, hyde_only_text_map, sidx))
-        s_hyde_bm25 = s_fam + 0.5 * hyde_bm25
-
-        # Ours 1: O(1) Structured Functional Profile ONLY (pmat_norm, 1 LLM, 0 GPU re-encode!)
         pmat = np.zeros_like(sbase, dtype=np.float32)
         for r, qid in enumerate(h_qids):
             prof = prof_map.get(qid)
@@ -154,59 +125,74 @@ def main() -> None:
         pmat_n = minmax_per_row(pmat)
         s_ours_prof = s_fam + 0.5 * pmat_n
 
-        # Ours 2: Full func_v3 (profile + func_v2)
-        bc_m = (stasks == "bigcodebench")[:, None]
-        exec_ind = np.where(bc_m, (exec_scores[sidx] > 0).astype(np.float32), 0.0).astype(np.float32)
+        exec_ind = np.where(pred_bc_m, (exec_scores[sidx] > 0).astype(np.float32), 0.0).astype(np.float32)
         constr_m, _ = compute_constraint_matrix(corpus, h_qids, qtext, sidx)
-        pred_api_m = compute_pred_api_cov_matrix(corpus, h_qids, sidx, pred_api_map)
+        pred_api_m = np.where(pred_bc_m, compute_pred_api_cov_matrix(corpus, h_qids, sidx, pred_api_map), 0.0).astype(np.float32)
         func_v2 = exec_ind + constr_m + pred_api_m
         s_ours_v3 = s_fam + 0.5 * pmat_n + 0.15 * func_v2
 
-        # Ours 3: Distilled CE (0 LLM!)
         ord_f = np.argsort(-s_fam, axis=1)
 
         def build_ce(cmap):
             dn = np.zeros_like(s_fam, dtype=np.float32)
             t20 = np.zeros_like(s_fam, dtype=bool)
             for r, qid in enumerate(h_qids):
-                vals, cols = [], []
+                hit_cols, hit_vals = [], []
                 for pos in range(20):
                     c = int(ord_f[r, pos])
                     t20[r, c] = True
-                    cols.append(c)
-                    vals.append(cmap.get((qid, int(sidx[r, c])), 0.0))
-                arr = np.array(vals, dtype=np.float32)
-                lo, hi = float(arr.min()), float(arr.max())
-                normed = (arr - lo) / (hi - lo) if hi - lo > 1e-8 else np.full_like(arr, 0.5)
-                for c, v in zip(cols, normed):
-                    dn[r, c] = v
+                    key = (qid, int(sidx[r, c]))
+                    if key in cmap:
+                        hit_cols.append(c)
+                        hit_vals.append(cmap[key])
+                if hit_vals:
+                    arr = np.array(hit_vals, dtype=np.float32)
+                    lo, hi = float(arr.min()), float(arr.max())
+                    normed = (arr - lo) / (hi - lo) if hi - lo > 1e-8 else np.full_like(arr, 0.5)
+                    for c, v in zip(hit_cols, normed):
+                        dn[r, c] = v
             return s_fam + np.where(t20, 5.0, 0.0).astype(np.float32) + 0.5 * dn, dn
 
         s_ce_base, dn_base = build_ce(ce_base_map)
         s_ce_m3, _ = build_ce(ce_m3_map)
         s_hyb = s_ours_v3 + 0.5 * dn_base
 
-        # Also evaluate standalone full-corpus HyDE Dense & Query2doc Dense (only for Dense)
         cfgs = [
-            ("0_base", "0 LLM", "No", sbase),
-            ("1_fam_pred_soft", "0 LLM", "No", s_fam),
-            ("2a_HyDE_Dense (Qwen3 re-encode)", "1 LLM", "Yes (GPU)", s_hyde_dense),
-            ("2b_Query2doc_Dense (Qwen3 re-encode)", "1 LLM", "Yes (GPU)", s_q2d_dense),
-            ("2c_HyDE_BM25 (unstructured lex)", "1 LLM", "No (CPU)", s_hyde_bm25),
-            ("2d_Query2doc_BM25 (q+doc lex)", "1 LLM", "No (CPU)", s_q2d_bm25),
-            ("3a_Ours_O1_StructProfile_only", "1 LLM", "No (CPU 6ms)", s_ours_prof),
-            ("3b_Ours_func_v3 (full)", "1 LLM", "No (CPU 6ms)", s_ours_v3),
-            ("4a_Ours_CE_bge_base_distill", "0 LLM", "CE (GPU 79ms)", s_ce_base),
-            ("4b_Ours_CE_v2_m3_distill", "0 LLM", "CE (GPU 293ms)", s_ce_m3),
-            ("5_Ours_Hybrid (func_v3+CE)", "1 LLM+CE", "CE (GPU 79ms)", s_hyb),
+            ("0_base", "0 LLM", "No", sbase, sidx),
+            ("1_fam_pred_soft", "0 LLM", "No", s_fam, sidx),
+            ("2a_HyDE_Dense (Top-100 rerank)", "1 LLM", "Yes (GPU)", s_hyde_dense, sidx),
+            ("2b_Query2doc_Dense (Top-100 rerank)", "1 LLM", "Yes (GPU)", s_q2d_dense, sidx),
+            ("2c_HyDE_BM25 (unstructured lex)", "1 LLM", "No (CPU)", s_hyde_bm25, sidx),
+            ("2d_Query2doc_BM25 (q+doc lex)", "1 LLM", "No (CPU)", s_q2d_bm25, sidx),
         ]
 
-        m_cache = {cn: per_query_metrics(sm, sidx, skill_ids, h_qids, gold) for cn, _, _, sm in cfgs}
+        # C2: Full-Corpus 26,262 First-Stage Dense Retrieval + fam_pred_soft (for Dense retriever)
+        if ret_name == "Dense":
+            for fc_tag, idx_key, sc_key in [
+                ("2e_HyDE_FullCorpus26k + fam_soft", "hyde_top100_idx", "hyde_top100_scores"),
+                ("2f_Query2doc_FullCorpus26k + fam_soft", "q2d_top100_idx", "q2d_top100_scores"),
+            ]:
+                fc_idx = h_npz[idx_key].astype(np.int32)
+                fc_base = minmax_per_row(h_npz[sc_key].astype(np.float32))
+                fc_cs6 = oof_s6[fc_idx]
+                fc_fam = np.zeros_like(fc_base, dtype=np.float32)
+                fc_vm = fc_cs6 >= 0
+                fc_fam[fc_vm] = oof_q_probs[rids[fc_vm], fc_cs6[fc_vm]]
+                cfgs.append((fc_tag, "1 LLM", "Yes (Full 26k)", fc_base + wf * fc_fam, fc_idx))
+
+        cfgs += [
+            ("3a_Ours_O1_StructProfile_only", "1 LLM", "No (CPU 6ms)", s_ours_prof, sidx),
+            ("3b_Ours_func_v3 (full)", "1 LLM", "No (CPU 6ms)", s_ours_v3, sidx),
+            ("4a_Ours_CE_bge_base_distill", "0 LLM", "CE (GPU 79ms)", s_ce_base, sidx),
+            ("4b_Ours_CE_v2_m3_distill", "0 LLM", "CE (GPU 293ms)", s_ce_m3, sidx),
+            ("5_Ours_Hybrid (func_v3+CE)", "1 LLM+CE", "CE (GPU 79ms)", s_hyb, sidx),
+        ]
+
+        m_cache = {cn: per_query_metrics(sm, idx_m, skill_ids, h_qids, gold) for cn, _, _, sm, idx_m in cfgs}
         m_fam = m_cache["1_fam_pred_soft"]
         m_ours = m_cache["3a_Ours_O1_StructProfile_only"]
-        m_v3 = m_cache["3b_Ours_func_v3 (full)"]
 
-        for cn, llm_c, enc_c, _ in cfgs:
+        for cn, llm_c, enc_c, _, _ in cfgs:
             m = m_cache[cn]
             _, s1 = (1.0, "") if cn.startswith(("0_", "1_")) else paired_bootstrap_p(m["R@1"], m_fam["R@1"])
             _, s5 = (1.0, "") if cn.startswith(("0_", "1_")) else paired_bootstrap_p(m["R@5"], m_fam["R@5"])
@@ -219,13 +205,18 @@ def main() -> None:
                 "MRR@10": float(m["MRR@10"].mean()), "fail@10": float(m["fail@10"].mean()),
             })
 
-        # Direct head-to-head: Ours O(1) Structured Profile vs HyDE / Query2doc baselines!
-        for bname in [
-            "2a_HyDE_Dense (Qwen3 re-encode)",
-            "2b_Query2doc_Dense (Qwen3 re-encode)",
+        base_list = [
+            "2a_HyDE_Dense (Top-100 rerank)",
+            "2b_Query2doc_Dense (Top-100 rerank)",
             "2c_HyDE_BM25 (unstructured lex)",
             "2d_Query2doc_BM25 (q+doc lex)",
-        ]:
+        ]
+        if ret_name == "Dense":
+            base_list += [
+                "2e_HyDE_FullCorpus26k + fam_soft",
+                "2f_Query2doc_FullCorpus26k + fam_soft",
+            ]
+        for bname in base_list:
             mb = m_cache[bname]
             p1, sg1 = paired_bootstrap_p(m_ours["R@1"], mb["R@1"])
             p5, sg5 = paired_bootstrap_p(m_ours["R@5"], mb["R@5"])
@@ -245,10 +236,10 @@ def main() -> None:
     dfc.to_csv(AUD / "p05_ours_vs_hyde_bootstrap.csv", index=False, encoding="utf-8-sig")
 
     md = [
-        "# P0-5：HyDE / Query2doc 查询扩展基线 vs 本文 $O(1)$ 结构化功能画像对照（Holdout-600）",
+        "# P0-5 + P8(C2)：HyDE / Query2doc（同候选池重排 + 26,262 全库一阶段检索）vs 本文 $O(1)$ 结构化功能画像（Holdout-600）",
         "",
         f"> **严格受控公平对照**：所有 1-LLM 方法均使用完全相同的 `glm-5.3-flash`（`temp=0.0`）、相同的 Head+Tail 截断（400+1000 字符）、相同的 1 次/query 调用预算、相同的零元数据软领域先验 `fam_pred_soft` 及相同的固定权重 `w=0.5`（零 Holdout 调参）。",
-        f"> 实测 HyDE API 均值延迟 `{np.mean(hyde_lats):.0f} ms/q`（P50 `{np.median(hyde_lats):.0f} ms`，均消耗 prompt `{np.mean(hyde_ptoks):.0f}` / completion `{np.mean(hyde_ctoks):.0f}` tokens），Qwen3-0.6B GPU 重编码额外消耗 HyDE `{hyde_enc_ms:.1f} ms/q` / Query2doc `{q2d_enc_ms:.1f} ms/q`。",
+        f"> **P8-C2 增补**：除固定同一 Top-100 候选池重打分外，新增 `2e_HyDE_FullCorpus26k` 与 `2f_Query2doc_FullCorpus26k`（在 26,262 全库向量上直接执行一阶段稠密召回再叠加 `fam_pred_soft`）。",
         "",
         "## 1. Holdout-600 总体对比表",
         "",
@@ -272,7 +263,7 @@ def main() -> None:
 
     md += [
         "",
-        "## 2. 直接配对检验：本文 $O(1)$ 结构化功能画像（仅画像、零重编码）vs HyDE / Query2doc",
+        "## 2. 直接配对检验：本文 $O(1)$ 结构化功能画像（仅画像、零重编码）vs HyDE / Query2doc（含全库 26k 召回）",
         "",
         "| 底座 | 对比基线 | ΔR@1 (sig) | ΔR@5 (sig) | ΔR@10 (sig) | ΔMRR@10 (sig) |",
         "|---|---|---|---|---|---|",

@@ -1,0 +1,17 @@
+{
+  "endpoint_model": "glm-5.3-flash",
+  "measured_date": "2026-12-11",
+  "note": "Frozen live API round-trip latency and token usage probe from P1-4 (re-probe only with --live-probe so offline reproduce_main_tables.py never overwrites real measurements with fallback placeholders).",
+  "profile_o1": {
+    "n": 18,
+    "p50_ms": 3336.4,
+    "mean_prompt_tokens": 164.0,
+    "mean_completion_tokens": 161.0
+  },
+  "pairwise_slot": {
+    "n": 12,
+    "p50_ms": 2209.26,
+    "mean_prompt_tokens": 577.067,
+    "mean_completion_tokens": 29.0
+  }
+}

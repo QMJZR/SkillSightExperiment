@@ -1,15 +1,16 @@
 #!/usr/bin/env python
 """Generate 6 publication-ready high-resolution thesis figures (PNG 300dpi + PDF vector)
-directly from verified review-hardened CSVs (P0-1 through P1-5):
+directly from verified P8 review-hardened CSVs:
   1. fig1_failure_stage_decomposition: Stage 1 metadata-free OOF (q & s) vs given t_q vs Oracle
   2. fig2_rerank_ablation_and_fper: Unified Unseen-4,277 ablation + Expanded FPER (n=98/100, Wilson CI)
   3. fig3_bigcode_granularity_evolution: BigCodeBench API granularity & net gain above family prior
-  4. fig4_toolret_external_boundary: ToolRet Clean vs Web-Polluted ecological boundary (Qwen3 & TF-IDF)
-  5. fig5_pareto_and_sensitivity: True Online-Latency Pareto Frontier (log-ms) + Val-200 Sensitivity Heatmap
-  6. fig6_e2e_agent_intervention: 9-Condition E2E Causal Intervention (Oracle-Gold & Adaptive Top-K)
+  4. fig4_toolret_external_boundary: ToolRet Full-1,252 Zero-Metadata + Unseen-627 In-Domain Zero-Gold Distillation
+  5. fig5_pareto_and_sensitivity: True Online-Latency Pareto Frontier (log-ms, from p14 CSV) + Val-200 Sensitivity Heatmap
+  6. fig6_e2e_agent_intervention: Pooled-400 Complete 2x2x3 Orthogonal E2E (5,600/5,600) + Tau Sensitivity Curve
 """
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
@@ -21,9 +22,8 @@ plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "DejaVu Sans"]
 plt.rcParams["axes.unicode_minus"] = False
 plt.rcParams["figure.dpi"] = 300
 
-BASE = Path(r"C:\Users\22644\Desktop\NLP学习\实验推进")
-AUD = BASE / "outputs" / "audit_20261123"
-EXT = BASE / "outputs" / "external_toolret"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from paths_cfg import AUD, BASE, EXT
 FIG_DIR = BASE / "docs" / "毕设正稿" / "figures"
 FIG_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -300,19 +300,28 @@ def fig4_toolret_external_boundary() -> None:
 def fig5_pareto_and_sensitivity() -> None:
     h6_df = pd.read_csv(AUD / "p05_hyde_query2doc_eval.csv")
     val_s = pd.read_csv(AUD / "p02_sensitivity_grid_val200.csv")
+    p14_df = pd.read_csv(AUD / "p14_unified_efficiency_table.csv").set_index("method")
+
+    lat_s1 = float(p14_df.loc["1_Stage1 OOF Domain Prior (`fam_pred_soft`)", "total_online_ms"])
+    lat_ce_base = float(p14_df.loc["4a_Ours Distilled CE `bge-reranker-base` (278M, 0 LLM)", "total_online_ms"])
+    lat_ce_m3 = float(p14_df.loc["4b_Ours Distilled CE `bge-reranker-v2-m3` (568M, 0 LLM)", "total_online_ms"])
+    lat_hyde = float(p14_df.loc["3a_HyDE Dense (1 LLM + Qwen3-0.6B GPU re-encode)", "total_online_ms"])
+    lat_q2d = float(p14_df.loc["3b_Query2doc Dense (1 LLM + Qwen3-0.6B GPU re-encode)", "total_online_ms"])
+    lat_v3 = float(p14_df.loc["3c_Ours O(1) Structured Profile (`func_v3`, NO re-encode)", "total_online_ms"])
+    lat_hyb = float(p14_df.loc["5_Ours Hybrid (`func_v3` + Distilled CE-base, parallel)", "total_online_ms"])
 
     fig, axes = plt.subplots(1, 2, figsize=(12.2, 4.5))
 
     # Panel A: True Online Latency (log-ms, incl. API round-trip!) vs Holdout-600 SkillSight R@1
     ss_h = h6_df[h6_df["retriever"] == "SkillSight"].set_index("method")
     pts = [
-        ("Stage 1 OOF\n(0.8ms, 0 LLM)", 0.8, ss_h.loc["1_fam_pred_soft", "R@1"] * 100, PALETTE["slate"], "o", (10, -4)),
-        ("Distilled CE base\n(79ms, 0 LLM)", 79.4, ss_h.loc["4a_Ours_CE_bge_base_distill", "R@1"] * 100, PALETTE["teal"], "s", (-42, -28)),
-        ("Distilled CE v2-m3\n(293ms, 0 LLM)", 292.6, ss_h.loc["4b_Ours_CE_v2_m3_distill", "R@1"] * 100, PALETTE["blue"], "D", (-82, 12)),
-        ("HyDE Dense\n(7.5s, 1 LLM+GPU)", 7518.2, ss_h.loc["2a_HyDE_Dense (Top-100 rerank)", "R@1"] * 100, PALETTE["coral"], "X", (-46, 12)),
-        ("Query2doc Dense\n(7.5s, 1 LLM+GPU)", 7531.3, ss_h.loc["2b_Query2doc_Dense (Top-100 rerank)", "R@1"] * 100, PALETTE["amber"], "v", (-55, -28)),
-        ("Ours O(1) func_v3\n(3.3s, 1 LLM, CPU)", 3342.4, ss_h.loc["3b_Ours_func_v3 (full)", "R@1"] * 100, PALETTE["navy"], "^", (-108, -10)),
-        ("Ours Hybrid\n(3.3s, parallel)", 3342.4, ss_h.loc["5_Ours_Hybrid (func_v3+CE)", "R@1"] * 100, PALETTE["purple"], "*", (-45, 10)),
+        (f"Stage 1 OOF\n({lat_s1:.1f}ms, 0 LLM)", lat_s1, ss_h.loc["1_fam_pred_soft", "R@1"] * 100, PALETTE["slate"], "o", (12, -20)),
+        (f"Distilled CE base\n({lat_ce_base:.0f}ms, 0 LLM)", lat_ce_base, ss_h.loc["4a_Ours_CE_bge_base_distill", "R@1"] * 100, PALETTE["teal"], "s", (-42, -28)),
+        (f"Distilled CE v2-m3\n({lat_ce_m3:.0f}ms, 0 LLM)", lat_ce_m3, ss_h.loc["4b_Ours_CE_v2_m3_distill", "R@1"] * 100, PALETTE["blue"], "D", (-82, 12)),
+        (f"HyDE Dense\n({lat_hyde/1000:.1f}s, 1 LLM+GPU)", lat_hyde, ss_h.loc["2a_HyDE_Dense (Top-100 rerank)", "R@1"] * 100, PALETTE["coral"], "X", (-46, 12)),
+        (f"Query2doc Dense\n({lat_q2d/1000:.1f}s, 1 LLM+GPU)", lat_q2d, ss_h.loc["2b_Query2doc_Dense (Top-100 rerank)", "R@1"] * 100, "#B87A00", "v", (-55, -28)),
+        (f"Ours O(1) func_v3\n({lat_v3/1000:.1f}s, 1 LLM, CPU)", lat_v3, ss_h.loc["3b_Ours_func_v3 (full)", "R@1"] * 100, PALETTE["navy"], "^", (-108, -10)),
+        (f"Ours Hybrid\n({lat_hyb/1000:.1f}s, parallel)", lat_hyb, ss_h.loc["5_Ours_Hybrid (func_v3+CE)", "R@1"] * 100, PALETTE["purple"], "*", (-45, 10)),
     ]
 
     for lbl, x_ms, y_r1, col, mk, (dx, dy) in pts:
@@ -320,8 +329,8 @@ def fig5_pareto_and_sensitivity() -> None:
         axes[0].scatter([x_ms], [y_r1], s=sz, c=col, marker=mk, zorder=5, edgecolors="white", linewidths=0.7)
         axes[0].annotate(lbl, (x_ms, y_r1), xytext=(dx, dy), textcoords="offset points", fontsize=7.6, fontweight="bold" if "Ours" in lbl or "Distilled" in lbl else "normal", color=col)
 
-    # Pareto frontier line: Stage 1 -> CE base -> CE v2-m3 -> Ours func_v3 -> Hybrid
-    pf_x = [0.8, 79.4, 292.6, 3342.4]
+    # Pareto frontier line: Stage 1 -> CE base -> CE v2-m3 -> Ours Hybrid
+    pf_x = [lat_s1, lat_ce_base, lat_ce_m3, lat_hyb]
     pf_y = [
         ss_h.loc["1_fam_pred_soft", "R@1"] * 100,
         ss_h.loc["4a_Ours_CE_bge_base_distill", "R@1"] * 100,

@@ -9,8 +9,8 @@ P8 Review-Hardening Upgrades:
     for any residual uncached pair (2.85% in `v2-m3` distilled), normalizes strictly over cached pairs
     and assigns post-norm 0.0 (minimum of cached Top-20, NEVER raw 0.0 logit!).
   - A2 Fixed: All primary metadata-free rows (`2_`, `3a_`, `6a_`, `6b_`, `7_`) gate code executability
-    and predicted API coverage strictly by predicted query task `oof_q_pred == "bigcodebench"`
-    (0 ground-truth `t_q` metadata used anywhere at test time!).
+    and predicted API coverage strictly by strictly inductive Train-1,123 query classifier `ind_q_pred == "bigcodebench"`
+    (FP=0, FN=0; 0 ground-truth `t_q` metadata and 0 test vocabulary contact!).
   - B2 Added: Includes `1c_fam_inductive (Train-1123 q_clf)` strictly inductive query-classifier row.
   - A3 Fixed: Uses centralized portable `paths_cfg`.
 """
